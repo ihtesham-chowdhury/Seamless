@@ -170,7 +170,7 @@ class ShortsTabFragment : Fragment() {
     private fun dressTopPanel(b: FragmentShortsBinding) {
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        val style = prefs.navStyle
+        val style = prefs.appliedNavStyle
         // Every style's canopy is a view of the wall, the island's included; it only blurs less.
         b.backdrop.capturing = true
         b.topGlass.corners = GlassView.Corners.CANOPY

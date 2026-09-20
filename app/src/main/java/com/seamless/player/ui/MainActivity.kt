@@ -52,7 +52,7 @@ class MainActivity : AppCompatActivity() {
 
         // The glass blurs what the tabs draw, so it is handed the frame they draw into.
         binding.navPill.backdrop = binding.content
-        binding.navPill.setStyle(prefs.navStyle)
+        binding.navPill.setStyle(prefs.appliedNavStyle)
 
         binding.navLibrary.setOnClickListener { select(R.id.nav_library) }
         binding.navShorts.setOnClickListener { select(R.id.nav_shorts) }

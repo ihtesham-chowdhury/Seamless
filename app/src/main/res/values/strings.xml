@@ -46,6 +46,27 @@
     <string name="settings_theme_title">Theme</string>
     <string name="settings_accent_title">Accent colour</string>
     <string name="settings_nav_style_title">Navigation bar</string>
+
+    <!--
+      The one-time unlock. Say what it is, once, and never nag: everything behind it is
+      decoration, and the price is Play&#8217;s to state in the buyer&#8217;s own currency.
+    -->
+    <string name="settings_pro_title">Seamless Pro</string>
+    <string name="settings_pro_summary_locked">Four timelines and two navigation bars, unlocked once</string>
+    <string name="settings_pro_summary_unlocked">Unlocked. Thank you.</string>
+    <string name="pro_chip">Pro</string>
+    <string name="pro_title">Seamless Pro</string>
+    <string name="pro_blurb">One payment unlocks the styles below on every device signed in to this Google account. Nothing else in Seamless is behind a price, and nothing ever will be.</string>
+    <string name="pro_point_timelines">The Neumorphic Blue, Red Hairline, Immersive Yellow and Film strip timelines</string>
+    <string name="pro_point_bars">The frosted glass and accent island navigation bars</string>
+    <string name="pro_note">No subscription, no ads, and nothing is taken away if you never buy it. Seamless stays open source either way.</string>
+    <string name="pro_unlock">Unlock</string>
+    <string name="pro_unlock_price">Unlock &#183; %1$s</string>
+    <string name="pro_restore">Restore</string>
+    <string name="pro_not_now">Not now</string>
+    <string name="pro_unlocked_done">Unlocked. Thank you.</string>
+    <string name="pro_restore_none">No purchase on this account yet.</string>
+    <string name="pro_unavailable">Google Play cannot be reached on this device, so there is nothing to buy here. Everything free is unaffected.</string>
     <string name="nav_style_glass">Frosted glass</string>
     <string name="nav_style_island">Accent island</string>
     <string name="nav_style_liquid">Liquid glass</string>

@@ -9,6 +9,24 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Seamless Pro: four timelines and two navigation bars, unlocked once.** The app stays
+  free and has no advertising in it. What is paid for is decoration and nothing else: the
+  *Neumorphic Blue*, *Red Hairline*, *Immersive Yellow* and *Film strip* timelines, and the
+  frosted glass and accent island navigation bars. The waveform and thread timelines and
+  liquid glass stay free, as does every other thing the app does — playback, the feed,
+  subtitles, locking, backup, all of it. One payment through Google Play, no subscription.
+- **Both styles are now chosen from previews rather than from a list of names.** Each row in
+  the timeline picker is a real bar drawing a real position, and each row in the navigation
+  picker is a real capsule over a wall it can blur, because two of those three styles are
+  views *of* something and a flat picture of them is a picture of a grey pill. The paid ones
+  are shown the same as the rest with a small mark: what is being sold is a look, and the
+  only honest way to sell a look is to show it.
+- **The F-Droid build has none of it.** Google's billing library is closed source, so the
+  project now builds in two flavours: *play*, which contains it, and *foss*, which does not
+  and has every style unlocked — there is no way to pay there and no reason to withhold
+  decoration from the people who chose the build with no Google code in it.
+
 ## [0.3.0] — 2026-09-15
 
 ### Added

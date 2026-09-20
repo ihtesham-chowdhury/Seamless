@@ -2,6 +2,7 @@ package com.seamless.player.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.seamless.player.BuildConfig
 
 /** How the long-form player picks its screen orientation. */
 enum class OrientationMode { FOLLOW_VIDEO, SENSOR, PORTRAIT, LANDSCAPE;
@@ -173,25 +174,29 @@ enum class AccentColor {
  * Six hands for the same bar. Everything about scrubbing, buffering and position is
  * shared; the difference is what is under the finger, and what the transport buttons
  * beside it are made of.
+ *
+ * Two are free and four come with the one-time unlock. Which ones is written here rather
+ * than in the screen that offers them, so there is one answer to "is this paid for" and
+ * every caller reads the same one.
  */
-enum class SeekBarStyle {
+enum class SeekBarStyle(val pro: Boolean) {
     /** A waveform for what has been watched, a flat line for what is left. The default. */
-    WAVE,
+    WAVE(false),
 
     /** A hairline that lifts into a hill under the play position, with a bead at its crest. */
-    THREAD,
+    THREAD(false),
 
     /** Pressed into the surface: a recessed track, a blue fill and a pale knob. */
-    SOFT,
+    SOFT(true),
 
     /** A slim line, red for what has been watched, with the times at either end. */
-    MINIMAL,
+    MINIMAL(true),
 
     /** A thick amber bar carrying the elapsed and total times inside it. */
-    HIGHLIGHT,
+    HIGHLIGHT(true),
 
     /** A strip of film, sprocket holes and all, with a turned knob for a thumb. */
-    FILM;
+    FILM(true);
 
     companion object {
         fun from(value: String?) = entries.firstOrNull { it.name == value } ?: WAVE
@@ -203,24 +208,27 @@ enum class SeekBarStyle {
  *
  * Three looks for the same three destinations; nothing about where the tabs go changes. They
  * differ in material and in how the selection moves.
+ *
+ * Liquid glass is free and is what a new install starts in; the other two come with the
+ * one-time unlock.
  */
-enum class NavStyle {
+enum class NavStyle(val pro: Boolean) {
     /**
      * Frosted glass: a translucent capsule that blurs what scrolls behind it, with the selected tab
      * as a solid pill in the accent colour that carries its name. What an install that has never
      * chosen falls back to, which is every install from before the choice existed.
      */
-    GLASS,
+    GLASS(true),
 
     /** A dark capsule with an accent island gliding beneath the tabs. */
-    ISLAND,
+    ISLAND(true),
 
     /**
      * Liquid glass: a clear capsule with a drop of glass under the selected tab that lifts when
      * touched, stretches as it travels and settles with a little give. A new install's starting
      * point, written down by [Prefs.settleDefaults].
      */
-    LIQUID;
+    LIQUID(false);
 
     companion object {
         fun from(value: String?) = entries.firstOrNull { it.name == value } ?: GLASS
@@ -323,6 +331,33 @@ class Prefs(context: Context) {
     var navStyle: NavStyle
         get() = NavStyle.from(settings.getString(KEY_NAV_STYLE, null))
         set(value) = settings.edit { putString(KEY_NAV_STYLE, value.name) }
+
+    // ---- what the one-time unlock covers ----
+
+    /**
+     * Whether the paid styles are unlocked.
+     *
+     * The F-Droid build has no shop in it at all, so there the answer is always yes: what is
+     * being sold is decoration, and withholding it where it cannot be bought would punish the
+     * people who chose the build with no Google code in it.
+     *
+     * In the Play build this is a cache of what Play said, refreshed at launch. Play is the
+     * record; this is only what the app draws with before the answer comes back, which is why
+     * [com.seamless.player.data.SettingsBackup] leaves it out of a backup file.
+     */
+    var proUnlocked: Boolean
+        get() = !BuildConfig.PAID_FEATURES || settings.getBoolean(KEY_PRO_UNLOCKED, false)
+        set(value) = settings.edit { putBoolean(KEY_PRO_UNLOCKED, value) }
+
+    /**
+     * What the capsule actually wears, and what the player actually draws.
+     *
+     * A locked choice stays written down rather than being reset. Someone who chose Film strip
+     * when it was free, or who unlocks and later reinstalls, finds their own choice waiting the
+     * moment the entitlement is there; until then the free default is what is drawn.
+     */
+    val appliedNavStyle: NavStyle
+        get() = navStyle.takeUnless { it.pro && !proUnlocked } ?: NavStyle.LIQUID
 
     // ---- a new install's starting point ----
 
@@ -634,10 +669,14 @@ class Prefs(context: Context) {
         get() = OrientationMode.from(settings.getString(KEY_ORIENTATION, null))
         set(value) = settings.edit { putString(KEY_ORIENTATION, value.name) }
 
-    /** Which of the four timelines the player draws. */
+    /** Which of the six timelines is chosen; see [appliedSeekBarStyle] for what is drawn. */
     var seekBarStyle: SeekBarStyle
         get() = SeekBarStyle.from(settings.getString(KEY_SEEK_BAR, null))
         set(value) = settings.edit { putString(KEY_SEEK_BAR, value.name) }
+
+    /** The chosen timeline, or the free default while a paid one is not unlocked. */
+    val appliedSeekBarStyle: SeekBarStyle
+        get() = seekBarStyle.takeUnless { it.pro && !proUnlocked } ?: SeekBarStyle.WAVE
 
     var playerResizeMode: ResizeMode
         get() = ResizeMode.from(settings.getString(KEY_PLAYER_RESIZE, null))
@@ -862,6 +901,7 @@ class Prefs(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_ACCENT_COLOR = "accent_color"
         private const val KEY_NAV_STYLE = "nav_style"
+        private const val KEY_PRO_UNLOCKED = "pro_unlocked"
         private const val KEY_DEFAULTS_SETTLED = "defaults_settled"
         private const val KEY_NAME_ORDER = "library_name_order"
         private const val KEY_SHORTS_FOLDERS = "shorts_folders"

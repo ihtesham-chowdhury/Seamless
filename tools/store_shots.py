@@ -13,7 +13,7 @@ editor's defaults. The palette is the app's own: near black, one amber accent, g
 
     python tools/store_shots.py --sources <folder of raw screenshots>
 
-Two shapes, and the reason for each:
+Three shapes, and the reason for each:
 
   portrait   one phone, standing in the lower half and running off the bottom edge. A whole
              phone floating in the middle of a frame is a photograph of a phone; the screen is
@@ -21,6 +21,9 @@ Two shapes, and the reason for each:
   stack      two landscape captures, tilted against each other. A single landscape card in a
              9:16 frame leaves the bottom half empty, and two of them also say the thing the
              copy is claiming: there is more than one of these.
+  trio       three phones, one forward and two turned away behind it. For the frames whose
+             claim is variety — the same screen wearing three different accents — where one
+             phone would need a sentence to say what three phones say at a glance.
 
 Output goes to fastlane/metadata/android/en-US/images/, which is what F-Droid reads and what you
 upload to Play.
@@ -50,29 +53,48 @@ BODY = "#9BA1AC"
 GROUND = "#0A0A0D"
 
 FRAMES = [
-    dict(out="1.png", src="6.webp", kind="portrait", eyebrow=True,
+    dict(out="01-hero.png", src="9.webp", kind="portrait", eyebrow=True,
          head="Every short video<br>on your phone.",
-         sub="One wall of clips, gathered from every folder. Tap one and the feed opens on it."),
-    dict(out="2.png", src="1.webp", src2="2.webp", kind="stack",
+         sub="Seamless finds the short clips in every folder and lays them out as one wall. "
+             "Tap one and the feed opens on it."),
+    dict(out="02-no-gap.png", src="19.webp", src2="20.webp", kind="stack",
          head="No gap between clips.",
          sub="The next one is decoded and waiting before you reach it, so a swipe simply changes "
              "what you are watching."),
-    dict(out="3.png", src="4.webp", src2="1.webp", kind="stack",
+    dict(out="03-timelines.png", src="15.webp", src2="18.webp", kind="stack",
          head="Six timelines.<br>Pick the one you like.",
-         sub="Waveform, thread, film strip and three more, with play and skip buttons that match."),
-    dict(out="4.png", src="5.webp", src2="4.webp", kind="stack",
-         head="Subtitles, found for you.",
-         sub="One tap searches OpenSubtitles. An exact match applies itself and is kept for next time."),
-    dict(out="5.png", src="7.webp", kind="portrait",
-         head="Your folders,<br>exactly as you keep them.",
-         sub="Pin what you watch. Hide what you do not. Lock a folder behind your fingerprint."),
-    dict(out="6.png", src="8.webp", kind="portrait",
-         head="Yours to shape.",
-         sub="Dark or light, your accent colour, and three navigation bars to choose between.",
+         sub="Waveform, thread, film strip and three more, with play and skip buttons that change "
+             "to match."),
+    dict(out="04-accents.png", src="9.webp", src2="11.webp", src3="21.webp", kind="trio",
+         head="Eleven accents.<br>Two themes.",
+         sub="Pick a colour and it runs through the whole app, down to the navigation bar."),
+    dict(out="05-whole-device.png", src="25.webp", kind="portrait",
+         head="Thousands of clips,<br>gathered for you.",
+         sub="Scan the whole device, or only the folders you choose. Narrow it to recent, "
+             "favourites or the longest."),
+    dict(out="06-library.png", src="28.webp", kind="portrait",
+         head="Your library,<br>in your order.",
+         sub="Grid or list, sorted by name, date, size, or nothing at all. Every folder "
+             "remembers its own."),
+    dict(out="07-guide.png", src="27.webp", kind="portrait",
+         head="Every gesture,<br>written down.",
+         sub="Settings carries a short guide to the player, the Shorts feed and the library, so "
+             "nothing is hidden behind a swipe you have to guess."),
+    dict(out="08-layouts.png", src="24.webp", kind="portrait",
+         head="Three ways to<br>see the wall.",
+         sub="Masonry keeps each clip's own shape, Grid squares them off, and List brings back "
+             "the names and sizes."),
+    dict(out="09-about.png", src="3.webp", kind="portrait",
+         head="Made by one developer,<br>over a lot of late nights.",
+         sub="Open source under the GPL, and offline unless you ask it to find a subtitle.",
          chip="No ads &middot; No tracking &middot; Open source"),
+    dict(out="10-subtitles.png", src="5.webp", src2="4.webp", kind="stack",
+         head="Subtitles, found for you.",
+         sub="One tap searches OpenSubtitles. An exact match applies itself and is kept for "
+             "next time."),
 ]
 
-FEATURE = dict(out="featureGraphic.png", left="3.webp", right="6.webp",
+FEATURE = dict(out="featureGraphic.png", left="11.webp", right="9.webp",
                head="Short videos,<br>without the gaps.",
                sub="Offline video player &middot; Media3")
 
@@ -157,6 +179,19 @@ CSS = """
   .card img { display: block; width: 100%%; border-radius: 26px; }
   .card.back { top: 620px; transform: translateX(-50%%) rotate(-3deg) scale(0.97); opacity: 0.62; }
   .card.front { top: 1080px; transform: translateX(-50%%) rotate(2.4deg); }
+
+  /* Three phones: one facing you, two turned away behind it. The corner radius shrinks with the
+     phone, because a 58px radius on a 430px phone is a pill, not a phone. */
+  .trio { position: absolute; left: 0; right: 0; top: 640px; height: 1280px; }
+  .trio .phone { top: 168px; }
+  .trio .phone.centre {
+    left: 50%%; top: 22px; width: 556px; padding: 11px; border-radius: 50px; z-index: 2;
+  }
+  .trio .phone.centre img { border-radius: 40px; }
+  .trio .phone.side { width: 430px; padding: 9px; border-radius: 42px; opacity: 0.92; }
+  .trio .phone.side img { border-radius: 34px; }
+  .trio .phone.left { left: 21%%; transform: translateX(-50%%) rotate(-6deg); }
+  .trio .phone.right { left: 79%%; transform: translateX(-50%%) rotate(6deg); }
 """ % dict(w=W, h=H, ground=GROUND, accent=ACCENT, ink=INK, body=BODY)
 
 TEMPLATE = """<!doctype html>
@@ -168,6 +203,14 @@ def frame_html(frame: dict, sources: str) -> str:
     src = data_uri(os.path.join(sources, frame["src"]))
     if frame["kind"] == "portrait":
         art = '<div class="phone"><img src="%s"></div>' % src
+    elif frame["kind"] == "trio":
+        left = data_uri(os.path.join(sources, frame["src2"]))
+        right = data_uri(os.path.join(sources, frame["src3"]))
+        art = ('<div class="trio">'
+               '<div class="phone side left"><img src="%s"></div>'
+               '<div class="phone side right"><img src="%s"></div>'
+               '<div class="phone centre"><img src="%s"></div>'
+               "</div>") % (left, right, src)
     else:
         back = data_uri(os.path.join(sources, frame["src2"]))
         art = ('<div class="card back"><img src="%s"></div>'
@@ -270,6 +313,9 @@ def main() -> int:
     parser.add_argument("--out", default=OUT)
     args = parser.parse_args()
 
+    # Chrome resolves a relative --screenshot against its own working directory, not ours,
+    # which quietly wrote a whole set of frames somewhere nobody was looking.
+    args.out = os.path.abspath(args.out)
     browser = browser_path()
     phones = os.path.join(args.out, "phoneScreenshots")
     os.makedirs(phones, exist_ok=True)

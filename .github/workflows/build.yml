@@ -48,11 +48,13 @@ jobs:
 
       # No keystore.properties in CI, so the release build stays unsigned — which is
       # exactly what we want to verify: that the project compiles for anyone.
+      # Both flavours: the play one is what users get, the foss one is what F-Droid builds.
       - name: Assemble debug
         run: ./gradlew --no-daemon assembleDebug
 
+      # The play flavour covers every source set the shipping build has.
       - name: Lint
-        run: ./gradlew --no-daemon lintDebug
+        run: ./gradlew --no-daemon lintPlayDebug
 
       # A failing lint run prints only its first few problems, so each fix used to reveal the
       # next few. List every error on the run's summary page, and as annotations, so a red build
@@ -64,7 +66,7 @@ jobs:
           import os
           import xml.etree.ElementTree as ET
 
-          path = "app/build/reports/lint-results-debug.xml"
+          path = "app/build/reports/lint-results-playDebug.xml"
           if not os.path.exists(path):
               raise SystemExit(0)
           issues = [i for i in ET.parse(path).getroot().iter("issue")
@@ -86,7 +88,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: seamless-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/*/debug/*.apk
           if-no-files-found: error
 
       - name: Upload lint report
@@ -94,5 +96,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lint-report
-          path: app/build/reports/lint-results-debug.html
+          path: app/build/reports/lint-results-playDebug.html
           if-no-files-found: ignore

@@ -24,12 +24,28 @@ the Kotlin version comes from AGP rather than being pinned here.
 The wrapper scripts are committed, so:
 
 ```bash
-./gradlew assembleDebug     # build the APK
-./gradlew installDebug      # build and install on a connected device
-./gradlew assembleRelease   # minified release build
+./gradlew assembleFossDebug     # build the APK
+./gradlew installFossDebug      # build and install on a connected device
+./gradlew assembleFossRelease   # minified release build
 ```
 
-The APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
+The APK lands in `app/build/outputs/apk/foss/debug/app-foss-debug.apk`.
+
+### Two flavours, and which one to build
+
+| Flavour | Contains | Goes to |
+|---|---|---|
+| `foss` | no Google code at all | F-Droid, and the APK attached to a GitHub release |
+| `play` | Google's billing library, which is closed source | Google Play only |
+
+They are the same app otherwise, with the same package name and the same signing key, so either
+one updates the other in place. The only difference in behaviour is the one-time unlock: `play`
+can sell it, and `foss` has the paid styles already unlocked, because there is no way to pay
+there and no reason to withhold decoration from the people who chose the build with none of
+Google's code in it.
+
+Anything that would take `Debug` or `Release` now takes `FossDebug`, `PlayRelease` and so on.
+`assembleDebug` with no flavour still works and builds both.
 
 ### If `gradlew` is missing
 
@@ -61,7 +77,7 @@ app/build/outputs/apk/debug/app-debug.apk
 **From the command line**, the same file:
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleFossDebug
 ```
 
 Rename it before sending it anywhere — `app-debug.apk` tells the person receiving it
@@ -163,7 +179,7 @@ is ever built.
 **5. Build the release APK.**
 
 ```bash
-./gradlew assembleRelease
+./gradlew assembleFossRelease
 ```
 
 Not `clean assembleRelease`. On Windows, `clean` deletes `app/build`, and Windows refuses to

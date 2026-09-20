@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.pm.PackageManager
 import android.os.Build
 import com.seamless.player.data.Prefs
+import com.seamless.player.pro.ProStore
 import com.seamless.player.ui.common.ThemeManager
 
 class SeamlessApp : Application() {
@@ -23,6 +24,16 @@ class SeamlessApp : Application() {
         // Must happen before any Activity is created, so the very first frame is already
         // in the right mode instead of flashing light-then-dark.
         ThemeManager.applyNightMode(prefs.themeMode)
+        // What Play says about the unlock outlives this process and can change without the
+        // app: bought on another phone, or refunded. Asked once here, then the connection
+        // goes; a null answer means Play could not be reached, which must not be read as
+        // "not bought".
+        ProStore.of(this)?.let { store ->
+            store.refresh { owned ->
+                if (owned != null) prefs.proUnlocked = owned
+                store.release()
+            }
+        }
     }
 
     /**

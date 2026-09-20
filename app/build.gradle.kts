@@ -28,8 +28,33 @@ android {
         // 0.2.0 adds subtitles, and with them the INTERNET permission — a change to what this
         // app can do that PRIVACY.md and the manifest both name by version, so the number has to
         // be real rather than pending. The tag is still the maintainer's to push.
-        versionCode = 7
-        versionName = "0.3.0"
+        versionCode = 8
+        versionName = "0.4.0"
+    }
+
+    /**
+     * Two builds of the same app.
+     *
+     * play  the one uploaded to Google Play. It contains Google's billing library, which is
+     *       closed source, and is the only build that can sell the one-time unlock.
+     * foss  the one for F-Droid and for the APK on GitHub. No billing library, no BILLING
+     *       permission, nothing of Google's in it — and the paid styles simply unlocked, since
+     *       there is no way to pay here and no reason to withhold decoration from the people who
+     *       chose this build. See pro/ProStore and Prefs.proUnlocked.
+     *
+     * Same applicationId and same signing key in both, so either one updates the other in place.
+     */
+    flavorDimensions += "distribution"
+
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "PAID_FEATURES", "true")
+        }
+        create("foss") {
+            dimension = "distribution"
+            buildConfigField("boolean", "PAID_FEATURES", "false")
+        }
     }
 
     signingConfigs {
@@ -107,6 +132,10 @@ dependencies {
     // 1.1.0 is the last stable release; everything newer is still alpha. Its AAR declares
     // no minCompileSdk, so it cannot trip the checkDebugAarMetadata trap.
     implementation("androidx.biometric:biometric:1.1.0")
+
+    // Play billing, in the play flavour only: the F-Droid build must contain no closed
+    // source. Version 8 is the floor Play accepts for new uploads since 31 August 2026.
+    "playImplementation"("com.android.billingclient:billing:9.0.0")
 
     // The playback engine. media3-exoplayer brings in the preload manager.
     implementation("androidx.media3:media3-exoplayer:1.11.0")

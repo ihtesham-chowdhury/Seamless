@@ -23,6 +23,7 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
+import com.seamless.player.BuildConfig
 import com.seamless.player.R
 import com.seamless.player.SeamlessApp
 import com.seamless.player.data.AccentColor
@@ -34,6 +35,7 @@ import com.seamless.player.data.ThemeMode
 import com.seamless.player.data.subtitle.SubtitleStore
 import com.seamless.player.databinding.DialogSubtitleAccountBinding
 import com.seamless.player.databinding.DialogSubtitleKeyBinding
+import com.seamless.player.pro.ProStore
 import com.seamless.player.ui.MainActivity
 import com.seamless.player.ui.about.AboutActivity
 import com.seamless.player.ui.common.AccentColors
@@ -119,12 +121,18 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         updateAccentSummary()
 
-        findPreference<ListPreference>("nav_style")?.setOnPreferenceChangeListener { _, newValue ->
-            // The capsule is right there under this screen, so it changes in place rather than
-            // after a restart: the choice is made by looking at it.
-            (activity as? MainActivity)?.applyNavStyle(NavStyle.from(newValue as String))
+        findPreference<Preference>("nav_style")?.setOnPreferenceClickListener {
+            picker.showNavBars()
             true
         }
+
+        findPreference<Preference>("seek_bar_style")?.setOnPreferenceClickListener {
+            picker.showTimelines()
+            true
+        }
+
+        wireProRow()
+        updateStyleSummaries()
 
         wireResumeThreshold()
 
@@ -556,6 +564,97 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
 
         applyEnabled()
+    }
+
+    // ---- the one-time unlock ----
+
+    /**
+     * The two style pickers, and what happens when one closes.
+     *
+     * A navigation bar changes under this very screen rather than after a restart, because the
+     * capsule is right there: the choice is made by looking at it.
+     */
+    private val picker by lazy {
+        StylePicker(
+            context = requireContext(),
+            inflater = layoutInflater,
+            prefs = prefs,
+            onLocked = { showProOffer() },
+            onChosen = {
+                (activity as? MainActivity)?.applyNavStyle(prefs.appliedNavStyle)
+                updateStyleSummaries()
+            },
+        )
+    }
+
+    /** The shop. Only the Play build has one; released with this screen. */
+    private var store: ProStore? = null
+
+    private fun wireProRow() {
+        val row = findPreference<Preference>("pro") ?: return
+        if (!BuildConfig.PAID_FEATURES) {
+            // Nothing is for sale in this build, and nothing in it is locked either.
+            row.isVisible = false
+            return
+        }
+        store = ProStore.of(requireContext())
+        row.setOnPreferenceClickListener {
+            showProOffer()
+            true
+        }
+        updateProRow()
+    }
+
+    private fun showProOffer() {
+        ProDialog.show(requireActivity(), layoutInflater, prefs, store) {
+            toast(getString(R.string.pro_unlocked_done))
+            updateProRow()
+            updateStyleSummaries()
+            (activity as? MainActivity)?.applyNavStyle(prefs.appliedNavStyle)
+        }
+    }
+
+    private fun updateProRow() {
+        val row = findPreference<Preference>("pro") ?: return
+        val unlocked = prefs.proUnlocked
+        row.setSummary(
+            if (unlocked) R.string.settings_pro_summary_unlocked
+            else R.string.settings_pro_summary_locked
+        )
+        // Bought and done: the row stays as a receipt rather than as a button to press again.
+        row.isSelectable = !unlocked
+    }
+
+    /**
+     * Both style rows say what is in effect, which is not always what is stored: a paid style
+     * chosen before the unlock stays chosen, and the free default is what gets drawn.
+     */
+    private fun updateStyleSummaries() {
+        findPreference<Preference>("nav_style")
+            ?.setSummary(StylePicker.navLabel(prefs.appliedNavStyle))
+        findPreference<Preference>("seek_bar_style")
+            ?.setSummary(StylePicker.timelineLabel(prefs.appliedSeekBarStyle))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Play may have granted this somewhere else since the screen was last open: another
+        // phone, the Play website, or a purchase that was still pending. A null answer means
+        // Play could not be asked, which is not the same as "not bought".
+        store?.refresh { owned ->
+            if (owned != null && owned != prefs.proUnlocked && isAdded) {
+                prefs.proUnlocked = owned
+                updateProRow()
+                updateStyleSummaries()
+                (activity as? MainActivity)?.applyNavStyle(prefs.appliedNavStyle)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        store?.release()
+        store = null
     }
 
     private fun toast(text: String) =

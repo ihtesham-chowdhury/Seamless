@@ -279,7 +279,8 @@ def write_r_class(target: str, names: dict[str, set[str]]) -> None:
             lines.append(f"        const val {name}: Int = 0")
         lines.append("    }")
     lines.append("}")
-    lines += ["", "object BuildConfig {", "    const val DEBUG: Boolean = true", "}"]
+    lines += ["", "object BuildConfig {", "    const val DEBUG: Boolean = true",
+              "    const val PAID_FEATURES: Boolean = true", "}"]
     with open(target, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines) + "\n")
 

@@ -25,13 +25,23 @@
         android:layout="@layout/pref_category"
         android:title="@string/settings_appearance">
 
+        <!--
+          What the one-time unlock covers. Hidden entirely in the build that has no shop,
+          where none of it is locked; see SettingsFragment.wireProRow.
+        -->
+        <Preference
+            android:key="pro"
+            android:icon="@drawable/ic_pref_sparkle"
+            android:layout="@layout/pref_row_top"
+            android:title="@string/settings_pro_title" />
+
         <ListPreference
             android:defaultValue="SYSTEM"
             android:entries="@array/theme_entries"
             android:entryValues="@array/theme_values"
             android:key="theme_mode"
             android:icon="@drawable/ic_pref_theme"
-            android:layout="@layout/pref_row_top"
+            android:layout="@layout/pref_row_middle"
             android:title="@string/settings_theme_title"
             app:useSimpleSummaryProvider="true" />
 
@@ -41,17 +51,14 @@
             android:layout="@layout/pref_row_middle"
             android:title="@string/settings_accent_title" />
 
-        <!-- Three looks for the same three tabs. Applied to the capsule underneath this screen
-             as soon as it is picked, so the choice is made by seeing it. -->
-        <ListPreference
-            android:defaultValue="GLASS"
-            android:entries="@array/nav_style_entries"
-            android:entryValues="@array/nav_style_values"
+        <!-- Three looks for the same three tabs, chosen from live previews rather than from a
+             list of names: two of them are paid for, and nobody buys a name. The summary says
+             what is in effect, which is not the stored choice while that one is locked. -->
+        <Preference
             android:key="nav_style"
             android:icon="@drawable/ic_pref_nav"
             android:layout="@layout/pref_row_bottom"
-            android:title="@string/settings_nav_style_title"
-            app:useSimpleSummaryProvider="true" />
+            android:title="@string/settings_nav_style_title" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -131,16 +138,14 @@
             android:title="@string/settings_player_resize_title"
             app:useSimpleSummaryProvider="true" />
 
-        <!-- Four hands for the same timeline; the waveform is the one it has always had. -->
-        <ListPreference
-            android:defaultValue="WAVE"
-            android:entries="@array/seek_bar_entries"
-            android:entryValues="@array/seek_bar_values"
+        <!-- Six hands for the same timeline; the waveform is the one it has always had, and
+             four of the six are part of the unlock. Opens the picker, where each one draws
+             itself. -->
+        <Preference
             android:key="seek_bar_style"
             android:icon="@drawable/ic_pref_seek"
             android:layout="@layout/pref_row_middle"
-            android:title="@string/settings_seek_bar_title"
-            app:useSimpleSummaryProvider="true" />
+            android:title="@string/settings_seek_bar_title" />
 
         <ListPreference
             android:defaultValue="FOLLOW_VIDEO"

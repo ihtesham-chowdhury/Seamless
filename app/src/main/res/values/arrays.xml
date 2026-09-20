@@ -45,34 +45,8 @@
     </string-array>
 
     <!-- Seek bar style. Values match the SeekBarStyle enum's constant names. -->
-    <string-array name="seek_bar_entries">
-        <item>@string/seek_bar_wave</item>
-        <item>@string/seek_bar_thread</item>
-        <item>@string/seek_bar_soft</item>
-        <item>@string/seek_bar_minimal</item>
-        <item>@string/seek_bar_highlight</item>
-        <item>@string/seek_bar_film</item>
-    </string-array>
-    <string-array name="seek_bar_values">
-        <item>WAVE</item>
-        <item>THREAD</item>
-        <item>SOFT</item>
-        <item>MINIMAL</item>
-        <item>HIGHLIGHT</item>
-        <item>FILM</item>
-    </string-array>
 
     <!-- Navigation bar style. Values match the NavStyle enum's constant names. -->
-    <string-array name="nav_style_entries">
-        <item>@string/nav_style_glass</item>
-        <item>@string/nav_style_island</item>
-        <item>@string/nav_style_liquid</item>
-    </string-array>
-    <string-array name="nav_style_values">
-        <item>GLASS</item>
-        <item>ISLAND</item>
-        <item>LIQUID</item>
-    </string-array>
 
     <!-- Shorts source. Values match the ShortsSource enum's constant names. -->
     <string-array name="shorts_source_entries">

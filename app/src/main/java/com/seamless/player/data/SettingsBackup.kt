@@ -34,6 +34,14 @@ object SettingsBackup {
     const val MIME = "application/json"
 
     private const val FORMAT = 1
+    /**
+     * Settings a backup file has no business carrying.
+     *
+     * The unlock belongs to a Google account, not to a file someone can mail to a friend or
+     * edit in a text editor. Play is asked at every launch, so leaving it out costs a paying
+     * user nothing: their unlock is back a moment after the restore.
+     */
+    private val PRIVATE = setOf("pro_unlocked")
     private const val SETTINGS = "settings"
     private const val RESUME = "resume"
 
@@ -80,6 +88,7 @@ object SettingsBackup {
     private fun encode(from: SharedPreferences): JSONObject {
         val out = JSONObject()
         from.all.forEach { (key, value) ->
+            if (key in PRIVATE) return@forEach
             val entry = JSONObject()
             when (value) {
                 is Boolean -> entry.put("type", "bool").put("value", value)
@@ -105,6 +114,7 @@ object SettingsBackup {
         target.edit(commit = true) {
             clear()
             from.keys().forEach { key ->
+                if (key in PRIVATE) return@forEach
                 val entry = from.optJSONObject(key) ?: return@forEach
                 when (entry.optString("type")) {
                     "bool" -> putBoolean(key, entry.optBoolean("value"))

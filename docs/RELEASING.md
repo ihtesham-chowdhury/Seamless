@@ -63,7 +63,7 @@ the point: what is published is provably what is in the repository.
        commit: v0.1.0
        subdir: app
        gradle:
-         - yes
+         - foss
 
    AutoUpdateMode: Version
    UpdateCheckMode: Tags
@@ -84,7 +84,7 @@ Play distributes **your** signed build, so the signing key in
 [BUILDING.md](BUILDING.md) matters here.
 
 ```bash
-./gradlew bundleRelease     # Play wants an .aab, not an .apk
+./gradlew bundlePlayRelease     # Play wants an .aab, not an .apk, and the play flavour
 ```
 
 Additional requirements beyond F-Droid:
@@ -110,3 +110,24 @@ Both stores will ask why the app reads media. The answer is that it is a video p
 lists and plays videos already on the device. Since 0.2.0 it also holds `INTERNET`, used only
 for the optional subtitle lookup, which does nothing until the user switches it on and adds
 their own key. Say so plainly in the listing; [PRIVACY.md](../PRIVACY.md) has the detail.
+
+### The one-time unlock
+
+Only the `play` flavour can sell anything. In Play Console, under **Monetise → Products →
+In-app products**, create one product:
+
+- **Product ID** `seamless_pro` — this exact string is in `pro/ProStore.kt`, and it cannot be
+  changed after the product is created.
+- **Type** one-time, non-consumable. It is bought once and belongs to the Google account.
+- **Price** US$2.99, with Play converting it for every other country.
+- Activate it. An inactive product simply does not come back from `queryProductDetailsAsync`,
+  and the unlock button stays priced "Unlock" with nothing behind it.
+
+**Testing it without paying.** Billing only answers for a build that Play knows about, so
+upload the AAB to internal testing first, then add the Google accounts that should be able to
+buy it for nothing under **Setup → Licence testing**. A licence tester sees a test card and is
+never charged. A locally built APK can be tested the same way as long as its `versionCode` and
+signature match what is on a track and the account is a tester.
+
+**What a refund does.** Play stops reporting the purchase, the app notices at the next launch,
+and the paid styles go back to being locked while the user's choice of them stays written down.

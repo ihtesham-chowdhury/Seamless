@@ -193,7 +193,7 @@ class PlayerActivity : AppCompatActivity(), PlayerGestureLayout.Listener, Player
         // the player's playlist, which only ever holds the current item.
         // The timeline is whichever of the six the setting names, and the transport buttons
         // are dressed to match it. The controller has already inflated both by now.
-        ControlSkin.apply(binding.playerView, prefs.seekBarStyle)
+        ControlSkin.apply(binding.playerView, prefs.appliedSeekBarStyle)
         binding.playerView.findViewById<View>(R.id.btn_prev)?.setOnClickListener { playPrevious() }
         binding.playerView.findViewById<View>(R.id.btn_next)?.setOnClickListener { playNext() }
 
