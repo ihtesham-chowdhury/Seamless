@@ -34,6 +34,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "fastlane/metadata/android/en-US/images")
@@ -74,6 +75,12 @@ FRAMES = [
 FEATURE = dict(out="featureGraphic.png", left="3.webp", right="6.webp",
                head="Short videos,<br>without the gaps.",
                sub="Offline video player &middot; Media3")
+
+# The listing's icon, drawn from the launcher icon itself rather than from an export someone made
+# once: the shapes are solid-filled paths in one group, which is a direct translation to SVG.
+ICON = dict(out="icon.png", size=512,
+            src=os.path.join(ROOT, "app/src/main/res/drawable/ic_launcher_unmasked.xml"))
+ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
 def data_uri(path: str) -> str:
@@ -202,6 +209,38 @@ def feature_html(sources: str) -> str:
     return TEMPLATE % dict(css=css, body=body)
 
 
+def icon_html() -> str:
+    """The launcher VectorDrawable as an SVG, at the size Play asks for.
+
+    A VectorDrawable is an SVG with different attribute names: a viewport instead of a viewBox,
+    #AARRGGBB instead of #RRGGBB, and a group whose scale is applied before its translation, which
+    is the order SVG writes right to left. Nothing here uses gradients or clip paths, so that is
+    the whole of the translation.
+    """
+    root = ET.parse(ICON["src"]).getroot()
+    port = (float(root.get(ANDROID + "viewportWidth")), float(root.get(ANDROID + "viewportHeight")))
+    parts = []
+    for group in root.iter("group"):
+        dx = group.get(ANDROID + "translateX", "0")
+        dy = group.get(ANDROID + "translateY", "0")
+        sx = group.get(ANDROID + "scaleX", "1")
+        sy = group.get(ANDROID + "scaleY", "1")
+        parts.append('<g transform="translate(%s,%s) scale(%s,%s)">' % (dx, dy, sx, sy))
+        for path in group.iter("path"):
+            colour = path.get(ANDROID + "fillColor", "#FF000000")
+            alpha = path.get(ANDROID + "fillAlpha")
+            opacity = ' fill-opacity="%s"' % alpha if alpha else ""
+            parts.append('<path fill="#%s"%s d="%s"/>' % (
+                colour[3:] if len(colour) == 9 else colour.lstrip("#"),
+                opacity, path.get(ANDROID + "pathData")))
+        parts.append("</g>")
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %g %g">'
+           "%s</svg>") % (ICON["size"], ICON["size"], port[0], port[1], "".join(parts))
+    return ("<!doctype html><html><head><meta charset=\"utf-8\"><style>"
+            "html,body{margin:0;padding:0;background:transparent}</style></head>"
+            "<body>%s</body></html>") % svg
+
+
 def render(browser: str, html: str, out: str, size: tuple) -> None:
     with tempfile.TemporaryDirectory() as work:
         page = os.path.join(work, "frame.html")
@@ -214,6 +253,9 @@ def render(browser: str, html: str, out: str, size: tuple) -> None:
             "--hide-scrollbars",
             "--force-device-scale-factor=1",
             "--window-size=%d,%d" % size,
+            # Transparent unless the page paints a ground of its own, which every frame does.
+            # The icon does not, and keeps the rounded corners Play draws its own shadow around.
+            "--default-background-color=00000000",
             "--virtual-time-budget=4000",
             "--screenshot=" + out,
             "--user-data-dir=" + os.path.join(work, "profile"),
@@ -234,6 +276,7 @@ def main() -> int:
     for frame in FRAMES:
         render(browser, frame_html(frame, args.sources), os.path.join(phones, frame["out"]), (W, H))
     render(browser, feature_html(args.sources), os.path.join(args.out, FEATURE["out"]), (FW, FH))
+    render(browser, icon_html(), os.path.join(args.out, ICON["out"]), (ICON["size"], ICON["size"]))
     return 0
 
 
