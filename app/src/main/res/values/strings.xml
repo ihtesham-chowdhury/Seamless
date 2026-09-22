@@ -55,6 +55,8 @@
     <string name="settings_pro_summary_locked">Four timelines and two navigation bars, unlocked once</string>
     <string name="settings_pro_summary_unlocked">Unlocked. Thank you.</string>
     <string name="pro_chip">Pro</string>
+    <string name="free_chip">Free</string>
+    <string name="picker_nav_hint">Tap the tabs in a preview to watch that style move.</string>
     <string name="pro_title">Seamless Pro</string>
     <string name="pro_blurb">One payment unlocks the styles below on every device signed in to this Google account. Nothing else in Seamless is behind a price, and nothing ever will be.</string>
     <string name="pro_point_timelines">The Neumorphic Blue, Red Hairline, Immersive Yellow and Film strip timelines</string>

@@ -34,4 +34,22 @@
     <color name="page_muted">#FF73737C</color>
     <color name="page_close_fill">#0D000000</color>
     <color name="page_close_stroke">#14000000</color>
+
+    <!--
+      The timeline's neutral ink when the bar is drawn on a Settings surface rather than over a
+      film: the style picker, and anywhere else the same component is shown as a specimen.
+
+      Authored per theme rather than derived. White at 35% over a video is a restrained rail;
+      the same value on paper is a scratch. What stays constant is the role each one plays -
+      played, rail, buffered, timestamps - which is why they are named for the role and not for
+      the colour. Over video the bar keeps the whites it has always used; see TimelineBar.Ground.
+    -->
+    <color name="timeline_ink">#FF1B1D22</color>
+    <color name="timeline_rail">#331B1D22</color>
+    <color name="timeline_rail_strong">#661B1D22</color>
+    <color name="timeline_buffered">#591B1D22</color>
+    <color name="timeline_time">#CC1B1D22</color>
+    <!-- The film strip stays dark, because film is dark, but a shade less harsh on paper. -->
+    <color name="timeline_film_body">#FF33333B</color>
+    <color name="timeline_film_empty">#FF45454F</color>
 </resources>

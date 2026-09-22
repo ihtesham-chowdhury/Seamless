@@ -13,8 +13,10 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.ui.TimeBar
+import com.seamless.player.R
 import com.seamless.player.data.SeekBarStyle
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
@@ -93,6 +95,35 @@ class TimelineBar @JvmOverloads constructor(
         get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
 
+    /**
+     * What this bar is drawn on, which is what decides the colour of its neutral parts.
+     *
+     * Over a film they are white, and rightly so: the picture behind is unknown, usually
+     * dark, and the controls carry their own scrim. The same white on a Settings card in
+     * light mode is a ghost, which is exactly what the style picker showed — a waveform you
+     * could barely see and a thread that looked switched off. On a surface the neutrals come
+     * from colours authored per theme instead, rather than from the same white at a lower
+     * opacity. The styles that carry their own identity — the blue, the red, the amber, the
+     * film — keep it in both places; only the neutrals move.
+     */
+    enum class Ground { VIDEO, SURFACE }
+
+    var ground: Ground = Ground.VIDEO
+        set(value) {
+            if (field == value) return
+            field = value
+            applyInk()
+            invalidate()
+        }
+
+    private var inkPlayed = PLAYED_COLOR
+    private var inkUnplayed = UNPLAYED_COLOR
+    private var inkBuffered = BUFFERED_COLOR
+    private var inkTime = TIME_COLOR
+    private var inkHairlineTrack = MINIMAL_TRACK_COLOR
+    private var inkFilmBody = FILM_BODY_COLOR
+    private var inkFilmEmpty = FILM_EMPTY_COLOR
+
     /** Advances while playing, which is what makes the waveform drift rather than sit still. */
     private var phase = 0f
 
@@ -130,6 +161,26 @@ class TimelineBar @JvmOverloads constructor(
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textSize = 12f * density
     }
+
+    /** Reads the ink for wherever this bar is being drawn. Cheap, and rare. */
+    private fun applyInk() {
+        val onSurface = ground == Ground.SURFACE
+        inkPlayed = if (onSurface) colour(R.color.timeline_ink) else PLAYED_COLOR
+        inkUnplayed = if (onSurface) colour(R.color.timeline_rail) else UNPLAYED_COLOR
+        inkBuffered = if (onSurface) colour(R.color.timeline_buffered) else BUFFERED_COLOR
+        inkTime = if (onSurface) colour(R.color.timeline_time) else TIME_COLOR
+        inkHairlineTrack =
+            if (onSurface) colour(R.color.timeline_rail_strong) else MINIMAL_TRACK_COLOR
+        inkFilmBody = if (onSurface) colour(R.color.timeline_film_body) else FILM_BODY_COLOR
+        inkFilmEmpty =
+            if (onSurface) colour(R.color.timeline_film_empty) else FILM_EMPTY_COLOR
+        wavePaint.color = inkPlayed
+        linePaint.color = inkUnplayed
+        bufferedPaint.color = inkBuffered
+        thumbPaint.color = inkPlayed
+    }
+
+    private fun colour(id: Int) = ContextCompat.getColor(context, id)
 
     private val wavePath = Path()
     private val threadPath = Path()
@@ -278,7 +329,7 @@ class TimelineBar @JvmOverloads constructor(
 
     private fun drawWave(canvas: Canvas, centreY: Float, played: Float) {
         // The road ahead: a flat line, dim.
-        linePaint.color = UNPLAYED_COLOR
+        linePaint.color = inkUnplayed
         linePaint.strokeWidth = 2f * density
         canvas.drawLine(played, centreY, trackRight, centreY, linePaint)
 
@@ -292,7 +343,7 @@ class TimelineBar @JvmOverloads constructor(
             for (strand in STRANDS.indices) {
                 val (amplitudeScale, phaseOffset, alpha) = STRANDS[strand]
                 buildWave(centreY, played, amplitudeScale, phaseOffset)
-                wavePaint.color = PLAYED_COLOR
+                wavePaint.color = inkPlayed
                 wavePaint.alpha = (alpha * 255).toInt()
                 wavePaint.strokeWidth = (2f - strand * 0.3f) * density
                 canvas.drawPath(wavePath, wavePaint)
@@ -301,7 +352,7 @@ class TimelineBar @JvmOverloads constructor(
         }
 
         val radius = (if (scrubbing) THUMB_RADIUS_DP + 2f else THUMB_RADIUS_DP) * density
-        thumbPaint.color = PLAYED_COLOR
+        thumbPaint.color = inkPlayed
         canvas.drawCircle(played, centreY, radius, thumbPaint)
     }
 
@@ -343,11 +394,11 @@ class TimelineBar @JvmOverloads constructor(
         )
         threadPath.lineTo(trackRight, centreY)
 
-        linePaint.color = UNPLAYED_COLOR
+        linePaint.color = inkUnplayed
         linePaint.strokeWidth = weight
         canvas.drawPath(threadPath, linePaint)
 
-        wavePaint.color = PLAYED_COLOR
+        wavePaint.color = inkPlayed
         wavePaint.strokeWidth = weight
         canvas.save()
         canvas.clipRect(0f, 0f, played, height.toFloat())
@@ -355,12 +406,12 @@ class TimelineBar @JvmOverloads constructor(
         canvas.restore()
 
         if (scrubbing) {
-            fillPaint.color = PLAYED_COLOR
+            fillPaint.color = inkPlayed
             fillPaint.alpha = 0x33
             canvas.drawCircle(played, centreY - lift, halo, fillPaint)
             fillPaint.alpha = 255
         }
-        thumbPaint.color = PLAYED_COLOR
+        thumbPaint.color = inkPlayed
         canvas.drawCircle(played, centreY - lift, bead, thumbPaint)
     }
 
@@ -419,7 +470,7 @@ class TimelineBar @JvmOverloads constructor(
     private fun makeRoomForTimes(canvas: Canvas, centreY: Float) {
         val elapsed = formatTime(shownMs)
         val total = formatTime(if (durationMs > 0) durationMs else 0)
-        timePaint.color = TIME_COLOR
+        timePaint.color = inkTime
         timePaint.textAlign = Paint.Align.LEFT
         val baseline = centreY + timePaint.textSize * 0.35f
         canvas.drawText(elapsed, paddingLeft.toFloat(), baseline, timePaint)
@@ -437,7 +488,7 @@ class TimelineBar @JvmOverloads constructor(
         val thickness = (if (scrubbing) MINIMAL_HEIGHT_DP + 2f else MINIMAL_HEIGHT_DP) * density
         val radius = thickness / 2f
 
-        fillPaint.color = MINIMAL_TRACK_COLOR
+        fillPaint.color = inkHairlineTrack
         bar.set(trackLeft, centreY - radius, trackRight, centreY + radius)
         canvas.drawRoundRect(bar, radius, radius, fillPaint)
 
@@ -480,9 +531,9 @@ class TimelineBar @JvmOverloads constructor(
         val inside = edge - trackLeft > elapsedWidth + restWidth + padding * 2
         val startX = if (inside) edge - restWidth - elapsedWidth - padding else edge + padding
         val baseline = centreY + timePaint.textSize * 0.35f
-        timePaint.color = if (inside) HIGHLIGHT_INK_COLOR else PLAYED_COLOR
+        timePaint.color = if (inside) HIGHLIGHT_INK_COLOR else inkPlayed
         canvas.drawText(elapsed, startX, baseline, timePaint)
-        timePaint.color = if (inside) HIGHLIGHT_INK_FADED else UNPLAYED_COLOR
+        timePaint.color = if (inside) HIGHLIGHT_INK_FADED else inkUnplayed
         canvas.drawText(rest, startX + elapsedWidth, baseline, timePaint)
     }
 
@@ -491,7 +542,7 @@ class TimelineBar @JvmOverloads constructor(
         val half = FILM_HEIGHT_DP * density / 2f
         val corner = 3f * density
 
-        fillPaint.color = FILM_BODY_COLOR
+        fillPaint.color = inkFilmBody
         bar.set(trackLeft, centreY - half, trackRight, centreY + half)
         canvas.drawRoundRect(bar, corner, corner, fillPaint)
 
@@ -499,7 +550,7 @@ class TimelineBar @JvmOverloads constructor(
         val band = FILM_BAND_DP * density
         val frameTop = centreY - half + band
         val frameBottom = centreY + half - band
-        fillPaint.color = FILM_EMPTY_COLOR
+        fillPaint.color = inkFilmEmpty
         bar.set(trackLeft + corner, frameTop, trackRight - corner, frameBottom)
         canvas.drawRect(bar, fillPaint)
 
@@ -724,14 +775,16 @@ class TimelineBar @JvmOverloads constructor(
         const val SOFT_WELL_LIGHT = 0xFFE4E6EC.toInt()
         const val SOFT_WELL_DARK = 0xFF1E1E24.toInt()
         const val SOFT_SHADE_LIGHT = 0x1A000000
-        const val SOFT_SHADE_DARK = 0x66000000
+        // Softened deliberately: the rest of this app is translucent and restrained, and a
+        // hard inner shadow made this one style look like it came from another decade.
+        const val SOFT_SHADE_DARK = 0x4D000000
         const val SOFT_LIGHT_LIGHT = 0xCCFFFFFF.toInt()
         const val SOFT_LIGHT_DARK = 0x1AFFFFFF
         const val SOFT_FILL_LIGHT = 0xFF2F80ED.toInt()
         const val SOFT_FILL_DARK = 0xFF4A90E2.toInt()
         const val SOFT_KNOB_LIGHT = 0xFFFFFFFF.toInt()
         const val SOFT_KNOB_DARK = 0xFFF2F3F7.toInt()
-        const val SOFT_GLOW_ALPHA = 60
+        const val SOFT_GLOW_ALPHA = 48
         const val SOFT_GLOW_RINGS = 3
 
         const val MINIMAL_HEIGHT_DP = 4f

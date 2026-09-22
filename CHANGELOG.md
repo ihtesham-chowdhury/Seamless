@@ -22,6 +22,23 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   views *of* something and a flat picture of them is a picture of a grey pill. The paid ones
   are shown the same as the rest with a small mark: what is being sold is a look, and the
   only honest way to sell a look is to show it.
+
+### Changed
+- **The timeline draws in the theme's ink when it is not over a film.** Its neutral parts — the
+  played stroke, the rail, the buffered edge, the timestamps — were white, which is right over a
+  picture and a ghost on a Settings card in light mode: the waveform was barely there and the
+  thread looked switched off. The bar now knows what it is standing on, and on a surface it takes
+  graphite in light and white in dark from colours authored per theme rather than the same white
+  at a lower opacity. The styles that carry their own identity keep it in both: blue stays blue,
+  red stays red, amber stays amber, and the film strip stays dark, one shade less harsh on paper.
+- **The style pickers are quieter and the specimens are bigger.** One card, one stage, no glow:
+  the timeline gets half again the height it has in the player so the thread's hill and the film's
+  sprockets can be seen, the navigation preview's backdrop is neutral and identical in all three
+  rows so the comparison is between capsules rather than between backgrounds, and the tabs in each
+  preview still work — tapping one shows that style's own motion, which is the part no still
+  picture can sell. Paid rows are drawn in full, never dimmed, and marked with a small badge that
+  disappears once there is nothing left to buy.
+
 - **The F-Droid build has none of it.** Google's billing library is closed source, so the
   project now builds in two flavours: *play*, which contains it, and *foss*, which does not
   and has every style unlocked — there is no way to pay there and no reason to withhold

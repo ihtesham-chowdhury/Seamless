@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What the capsule is a view of: two faint blocks, as if a wall of clips were passing underneath.
+
+  Deliberately colourless. The frosted style needs something with an edge to blur and the liquid
+  one needs something to let through, but anything with a hue of its own would make the three
+  previews a comparison of backgrounds. These are the surface's own tones, one step apart.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="46dp"
+        android:left="12dp"
+        android:right="108dp"
+        android:top="12dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="8dp" />
+            <solid android:color="?attr/colorSurfaceVariant" />
+        </shape>
+    </item>
+
+    <item
+        android:bottom="58dp"
+        android:left="116dp"
+        android:right="16dp"
+        android:top="20dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="8dp" />
+            <solid android:color="?attr/colorSurfaceVariant" />
+        </shape>
+    </item>
+</layer-list>

@@ -3,7 +3,9 @@ package com.seamless.player.ui.settings
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import com.seamless.player.R
 import com.seamless.player.data.NavStyle
 import com.seamless.player.data.Prefs
@@ -11,6 +13,7 @@ import com.seamless.player.data.SeekBarStyle
 import com.seamless.player.databinding.DialogStylePickerBinding
 import com.seamless.player.databinding.ItemNavChoiceBinding
 import com.seamless.player.databinding.ItemSeekBarChoiceBinding
+import com.seamless.player.ui.player.TimelineBar
 
 /**
  * The two pickers where a look is chosen by looking at it.
@@ -18,13 +21,14 @@ import com.seamless.player.databinding.ItemSeekBarChoiceBinding
  * Both used to be a list of names in a dropdown, which worked while the styles were free and
  * everybody could simply try them. It stops working the moment four of them are behind a price:
  * nobody can picture *Neumorphic Blue* or *Film strip* from the words, and asking someone to pay
- * for a name is asking them to guess. So each row draws the thing itself — a real timeline bar
- * with a position on it, a real navigation capsule over a stand-in wall — and the locked ones are
- * shown exactly like the rest, with a small mark, rather than hidden or greyed into mush. What is
- * being sold is a look; the only honest way to sell it is to show it.
+ * for a name is asking them to guess. So each row draws the thing itself, with the real
+ * components the player and the library use rather than a drawing of them, and the paid ones look
+ * exactly like the free ones apart from a small badge. What is being sold is a look; the only
+ * honest way to sell a look is to show it, working.
  *
- * A locked row does not refuse the tap. It closes the picker and opens the offer, which is the
- * one moment the price is worth mentioning.
+ * The card is quiet on purpose: one surface, one stage, no glow, and the specimen given most of
+ * the room. A locked row does not refuse the tap either — it closes the picker and opens the
+ * offer, which is the one place the price belongs.
  */
 class StylePicker(
     private val context: Context,
@@ -45,29 +49,23 @@ class StylePicker(
             val row = ItemSeekBarChoiceBinding.inflate(inflater, binding.list, true)
             val locked = style.pro && !prefs.proUnlocked
             row.name.setText(timelineLabel(style))
-            // Looked at, not scrubbed: the bar ignores touch so the row's own tap always wins.
-            row.preview.isEnabled = false
+            // The same component the player draws, told it is standing on a card rather than over
+            // a film, which is what decides whether its neutrals are white or graphite.
+            row.preview.ground = TimelineBar.Ground.SURFACE
             row.preview.style = style
+            // Looked at, not scrubbed: the bar ignores touch so the card's own tap always wins.
+            row.preview.isEnabled = false
             row.preview.setDuration(PREVIEW_DURATION_MS)
             row.preview.setBufferedPosition(PREVIEW_BUFFERED_MS)
             row.preview.setPosition(PREVIEW_POSITION_MS)
-            dress(row.root, row.pro, row.check, locked, chosen = style == applied)
+            dress(row.root, row.badge, row.check, style.pro, chosen = style == applied)
             row.root.setOnClickListener {
                 dialog.dismiss()
-                if (locked) {
-                    onLocked()
-                } else {
-                    prefs.seekBarStyle = style
-                    onChosen()
-                }
+                if (locked) onLocked() else choose { prefs.seekBarStyle = style }
             }
         }
 
-        dialog = AlertDialog.Builder(context)
-            .setTitle(R.string.settings_seek_bar_title)
-            .setView(binding.root)
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        dialog = build(binding, R.string.settings_seek_bar_title, null)
     }
 
     fun showNavBars() {
@@ -79,40 +77,75 @@ class StylePicker(
             val row = ItemNavChoiceBinding.inflate(inflater, binding.list, true)
             val locked = style.pro && !prefs.proUnlocked
             row.name.setText(navLabel(style))
-            // The capsule is a view of what is behind it, so it is given something to be a view of.
+            // A capsule that blurs what is behind it needs something to be a view of.
             row.stage.clipToOutline = true
             row.bar.backdrop = row.backdrop
             row.bar.setStyle(style)
             row.bar.select(row.previewShorts.id, false)
-            // The bar would happily take the tap and do nothing with it.
-            row.shield.setOnClickListener { row.root.performClick() }
-            dress(row.root, row.pro, row.check, locked, chosen = style == applied)
+            // The demonstration is the motion, so the tabs keep working: each style moves its
+            // selection its own way, and one tap shows it better than any description.
+            listOf(row.previewLibrary, row.previewShorts, row.previewSettings).forEach { tab ->
+                tab.setOnClickListener { row.bar.select(tab.id, true) }
+            }
+            // Everything around the capsule chooses the style.
+            row.stage.setOnClickListener { row.root.performClick() }
+            dress(row.root, row.badge, row.check, style.pro, chosen = style == applied)
             row.root.setOnClickListener {
                 dialog.dismiss()
-                if (locked) {
-                    onLocked()
-                } else {
-                    prefs.navStyle = style
-                    onChosen()
-                }
+                if (locked) onLocked() else choose { prefs.navStyle = style }
             }
         }
 
-        dialog = AlertDialog.Builder(context)
-            .setTitle(R.string.settings_nav_style_title)
-            .setView(binding.root)
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        dialog = build(binding, R.string.settings_nav_style_title, R.string.picker_nav_hint)
+    }
+
+    private fun choose(write: () -> Unit) {
+        write()
+        onChosen()
     }
 
     /**
-     * Marks a row as paid for, as chosen, or as neither.
+     * The dialog itself.
      *
-     * The padding is put back by hand because a background set from code carries its own, and
-     * a ripple's own is nothing — which would leave every row's text against its edge.
+     * The scrim is taken a little past Android's default because the screen underneath this one
+     * carries the real navigation capsule, and at the usual dim it sits there as a second, equally
+     * sharp navigation bar competing with the previews. Dimming what is already there beats
+     * painting something over it.
      */
-    private fun dress(row: View, pro: View, check: View, locked: Boolean, chosen: Boolean) {
-        pro.visibility = if (locked) View.VISIBLE else View.GONE
+    private fun build(binding: DialogStylePickerBinding, title: Int, hint: Int?): AlertDialog {
+        val builder = AlertDialog.Builder(context)
+            .setTitle(title)
+            .setView(binding.root)
+            .setNegativeButton(R.string.action_close, null)
+        if (hint != null) builder.setMessage(hint)
+        val dialog = builder.create()
+        dialog.window?.setDimAmount(DIM)
+        dialog.show()
+        return dialog
+    }
+
+    /**
+     * Marks a row as paid for, as free, as chosen, or as several of those.
+     *
+     * Once the unlock is bought both badges go: with nothing left to buy they would be noise on
+     * every row for ever. The padding is put back by hand because a background set from code
+     * carries its own, and a ripple's own is nothing.
+     */
+    private fun dress(row: View, badge: TextView, check: View, paid: Boolean, chosen: Boolean) {
+        val showBadge = !prefs.proUnlocked
+        badge.visibility = if (showBadge) View.VISIBLE else View.GONE
+        if (showBadge) {
+            badge.setText(if (paid) R.string.pro_chip else R.string.free_chip)
+            badge.setBackgroundResource(
+                if (paid) R.drawable.pro_chip_bg else R.drawable.free_chip_bg
+            )
+            badge.setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (paid) R.color.badge_pro_ink else R.color.badge_free_ink,
+                )
+            )
+        }
         check.visibility = if (chosen) View.VISIBLE else View.GONE
         val start = row.paddingStart
         val top = row.paddingTop
@@ -129,6 +162,9 @@ class StylePicker(
         private const val PREVIEW_DURATION_MS = 100_000L
         private const val PREVIEW_POSITION_MS = 45_000L
         private const val PREVIEW_BUFFERED_MS = 62_000L
+
+        /** Past Android's 0.6: the real capsule underneath must not read as a second preview. */
+        private const val DIM = 0.72f
 
         /** Also used by the Settings rows, which say what is in effect underneath them. */
         fun timelineLabel(style: SeekBarStyle) = when (style) {

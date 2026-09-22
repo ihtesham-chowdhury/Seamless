@@ -1,26 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  One navigation bar to choose from, drawn by the real thing.
+  One navigation bar to choose from, drawn by the real thing and left working.
 
   The capsule is a live FloatingNavBar over a BackdropFrame, because two of the three styles are
-  a view *of* something: frosted glass blurs what is behind it and liquid glass is nearly clear.
-  A flat picture of either would be a picture of a grey pill. The wall behind is a plain gradient
-  standing in for a screen of videos, and the shield over the top means a tap picks the style
-  rather than operating a navigation bar that leads nowhere.
+  a view *of* what is behind them: frosted glass blurs it and liquid glass is nearly clear. A flat
+  picture of either is a picture of a grey pill.
+
+  The three tabs still respond, and that is the demonstration: tapping Shorts in the preview shows
+  the drop stretch across for liquid glass, the island glide for the accent style, and the pill
+  settle for frosted. Choosing the style is the card's own job, so the stage below takes that tap
+  and the tabs keep theirs.
+
+  What is behind the capsule stays identical for all three, and stays quiet: one neutral surface
+  standing in for content. If the wall changed between rows, the comparison would be between
+  walls rather than between navigation bars.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="10dp"
     android:background="@drawable/picker_row_bg"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="13dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="15dp">
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -36,19 +43,16 @@
             android:textAppearance="?attr/textAppearanceTitleSmall" />
 
         <TextView
-            android:id="@+id/pro"
+            android:id="@+id/badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:background="@drawable/pro_chip_bg"
             android:letterSpacing="0.10"
             android:paddingStart="9dp"
             android:paddingTop="3dp"
             android:paddingEnd="9dp"
             android:paddingBottom="3dp"
-            android:text="@string/pro_chip"
             android:textAllCaps="true"
-            android:textColor="?attr/colorPrimary"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -67,9 +71,11 @@
     <FrameLayout
         android:id="@+id/stage"
         android:layout_width="match_parent"
-        android:layout_height="108dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/picker_stage_bg">
+        android:layout_height="116dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/nav_preview_wall"
+        android:clickable="true"
+        android:focusable="false">
 
         <com.seamless.player.ui.nav.BackdropFrame
             android:id="@+id/backdrop"
@@ -77,9 +83,10 @@
             android:layout_height="match_parent">
 
             <View
+                android:id="@+id/wall"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@drawable/nav_preview_wall" />
+                android:background="@drawable/nav_preview_content" />
         </com.seamless.player.ui.nav.BackdropFrame>
 
         <com.seamless.player.ui.nav.FloatingNavBar
@@ -89,13 +96,15 @@
             android:layout_gravity="bottom"
             android:layout_marginStart="14dp"
             android:layout_marginEnd="14dp"
-            android:layout_marginBottom="10dp">
+            android:layout_marginBottom="12dp">
 
             <com.seamless.player.ui.nav.NavTabView
                 android:id="@+id/preview_library"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:importantForAccessibility="no">
+                android:clickable="true"
+                android:contentDescription="@string/tab_library"
+                android:focusable="true">
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -118,7 +127,9 @@
                 android:id="@+id/preview_shorts"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:importantForAccessibility="no">
+                android:clickable="true"
+                android:contentDescription="@string/tab_shorts"
+                android:focusable="true">
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -141,7 +152,9 @@
                 android:id="@+id/preview_settings"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:importantForAccessibility="no">
+                android:clickable="true"
+                android:contentDescription="@string/tab_settings"
+                android:focusable="true">
 
                 <ImageView
                     android:layout_width="wrap_content"
@@ -160,13 +173,5 @@
                     android:textSize="11sp" />
             </com.seamless.player.ui.nav.NavTabView>
         </com.seamless.player.ui.nav.FloatingNavBar>
-
-        <View
-            android:id="@+id/shield"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clickable="true"
-            android:focusable="false"
-            android:importantForAccessibility="no" />
     </FrameLayout>
 </LinearLayout>

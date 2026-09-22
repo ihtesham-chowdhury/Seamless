@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  What a navigation bar preview is a view of.
-
-  Two of the three styles are transparent by design, so a preview over a flat surface shows
-  nothing of what makes them different. This gradient stands in for a screen of videos passing
-  under the capsule: enough colour and enough of an edge for the frosted one to blur, the accent
-  island to sit on, and the clear one to let through.
+  The stage a navigation bar preview stands on: one neutral surface, a step darker in dark mode
+  and a step lighter in light mode than the card it sits on, and a smaller radius than the card
+  so the nesting reads as containment rather than as two objects of the same size.
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="14dp" />
-    <gradient
-        android:angle="315"
-        android:centerColor="?attr/colorSurfaceVariant"
-        android:endColor="?attr/colorSurfaceContainerHighest"
-        android:startColor="?attr/colorPrimaryContainer"
-        android:type="linear" />
+    <corners android:radius="12dp" />
+    <solid android:color="?attr/colorSurfaceContainerHighest" />
 </shape>

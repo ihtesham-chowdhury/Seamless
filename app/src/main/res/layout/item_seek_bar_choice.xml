@@ -1,23 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   One timeline to choose from: its name, whether it is part of the unlock, and the bar itself
-  drawing a real position. The preview is the point — nobody can picture "Neumorphic Blue" from
-  the words, and a paid style that cannot be seen before it is bought is not an offer, it is a
-  guess.
+  drawing a real position.
+
+  The bar sits straight on the card with nothing behind it. A tinted stage under it would be a
+  third surface inside a dialog that already has two, and the thing being chosen would end up the
+  quietest object on its own card. It is given room instead — 46dp against the player's 30 — so
+  the thread's hill and the film strip's sprockets have space to be seen.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="10dp"
     android:background="@drawable/picker_row_bg"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="13dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="15dp">
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -33,19 +36,16 @@
             android:textAppearance="?attr/textAppearanceTitleSmall" />
 
         <TextView
-            android:id="@+id/pro"
+            android:id="@+id/badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:background="@drawable/pro_chip_bg"
             android:letterSpacing="0.10"
             android:paddingStart="9dp"
             android:paddingTop="3dp"
             android:paddingEnd="9dp"
             android:paddingBottom="3dp"
-            android:text="@string/pro_chip"
             android:textAllCaps="true"
-            android:textColor="?attr/colorPrimary"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -64,6 +64,6 @@
     <com.seamless.player.ui.player.TimelineBar
         android:id="@+id/preview"
         android:layout_width="match_parent"
-        android:layout_height="30dp"
+        android:layout_height="46dp"
         android:layout_marginTop="10dp" />
 </LinearLayout>

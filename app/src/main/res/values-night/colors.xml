@@ -22,4 +22,13 @@
     <color name="page_muted">#FF8B8B94</color>
     <color name="page_close_fill">#1AFFFFFF</color>
     <color name="page_close_stroke">#29FFFFFF</color>
+
+    <!-- See values/colors.xml. On a dark surface the bar can keep the ink it uses over video. -->
+    <color name="timeline_ink">#FFFFFFFF</color>
+    <color name="timeline_rail">#59FFFFFF</color>
+    <color name="timeline_rail_strong">#F2FFFFFF</color>
+    <color name="timeline_buffered">#8CFFFFFF</color>
+    <color name="timeline_time">#D9FFFFFF</color>
+    <color name="timeline_film_body">#FF2B2B30</color>
+    <color name="timeline_film_empty">#FF3A3A42</color>
 </resources>
