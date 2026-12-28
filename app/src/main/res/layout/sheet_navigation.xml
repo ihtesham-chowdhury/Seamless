@@ -1,0 +1,31 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:overScrollMode="ifContentScrolls">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="16dp">
+        <View android:layout_width="40dp" android:layout_height="4dp" android:layout_gravity="center_horizontal"
+            android:layout_marginVertical="12dp" android:background="@drawable/segment_track"
+            android:backgroundTint="?attr/colorOnSurface" android:alpha=".3"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:layout_marginBottom="6dp">
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:text="@string/settings_nav_style_title" android:textSize="21sp"
+                android:textColor="?attr/colorOnSurface" android:fontFamily="sans-serif-medium"/>
+            <ImageButton android:id="@+id/close" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_close"
+                android:contentDescription="@string/action_close" app:tint="?attr/colorOnSurface"/>
+        </LinearLayout>
+        <FrameLayout android:id="@+id/preview" android:layout_width="match_parent" android:layout_height="208dp"
+            android:background="@drawable/stage_shape" android:clipToOutline="true"/>
+        <LinearLayout android:id="@+id/styles" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:background="@drawable/segment_track" android:padding="4dp"
+            android:baselineAligned="false" android:orientation="horizontal"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:paddingVertical="14dp" android:textSize="13sp"
+            android:textColor="?attr/colorOnSurfaceVariant" android:text="@string/preview_tabs"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/commit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="60dp" android:textSize="16sp" app:cornerRadius="32dp"/>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

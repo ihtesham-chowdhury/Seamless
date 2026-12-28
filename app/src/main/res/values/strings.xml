@@ -542,4 +542,5 @@ Picking the folder yourself grants access to it, which gets around that restrict
     <string name="info_video">Video</string>
     <string name="info_more">Technical details</string>
     <string name="info_copy">Copy info</string>
+    <string name="grid_refresh_failed">Couldn’t load videos. Reopen this screen to retry.</string>
 </resources>

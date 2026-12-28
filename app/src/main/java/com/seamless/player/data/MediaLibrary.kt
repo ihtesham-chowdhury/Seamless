@@ -35,7 +35,7 @@ object MediaLibrary {
      * [excludedPaths] are dropped by prefix, so hiding a folder hides everything under it.
      * Call off the main thread.
      */
-    fun queryAll(context: Context, excludedPaths: Set<String> = emptySet()): List<Video> {
+    fun queryAll(context: Context, excludedPaths: Set<String> = emptySet(), requireCursor: Boolean = false): List<Video> {
         val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         val out = ArrayList<Video>(512)
 
@@ -45,7 +45,7 @@ object MediaLibrary {
             "${MediaStore.Video.Media.DURATION} > 0",
             null,
             "${MediaStore.Video.Media.DATE_MODIFIED} DESC",
-        ) ?: return emptyList()
+        ) ?: if (requireCursor) error("MediaStore unavailable") else return emptyList()
 
         cursor.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Video.Media._ID)

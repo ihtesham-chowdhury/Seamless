@@ -27,7 +27,7 @@ import com.seamless.player.ui.common.SortLabels
 import com.seamless.player.ui.common.ViewChoice
 import com.seamless.player.ui.common.ViewOptionsSheet
 import com.seamless.player.ui.player.PlayerActivity
-import com.seamless.player.util.Background
+import com.seamless.player.data.GridRefresh
 import com.seamless.player.util.applyFloatingNavInset
 
 /** Every folder on the device that contains at least one video. */
@@ -178,6 +178,11 @@ class FoldersFragment : Fragment() {
                 Tips.Room.NAV_PILL,
             )
         } else {
+            refresh.cancel()
+            allVideos = emptyList()
+            folders = emptyList()
+            adapter.submit(emptyList())
+            results.submit(emptyList())
             requestPermission.launch(MainActivity.videoPermission)
         }
     }
@@ -316,6 +321,7 @@ class FoldersFragment : Fragment() {
     private fun applyViewMode() {
         val b = binding ?: return
         val mode = prefs.libraryView
+        if (b.list.layoutManager != null && adapter.viewMode == mode) return
         adapter.viewMode = mode
         results.viewMode = mode
         b.list.layoutManager =
@@ -344,23 +350,28 @@ class FoldersFragment : Fragment() {
 
     // ---- loading ----
 
+    private val refresh = GridRefresh()
+
     private fun load() {
         val b = binding ?: return
         b.permissionPanel.visibility = View.GONE
-        b.loading.visibility = View.VISIBLE
-
-        Background.run(
-            work = {
-                val context = context ?: return@run emptyList<Video>()
-                MediaLibrary.queryAll(context, prefs.hiddenFolders)
-            },
-            then = { videos ->
-                val current = binding ?: return@run
-                current.loading.visibility = View.GONE
+        val hidden = prefs.hiddenFolders
+        if (hidden.isNotEmpty() && allVideos.any { video -> hidden.any { video.relativePath.startsWith(it) } }) {
+            allVideos = allVideos.filterNot { video -> hidden.any { video.relativePath.startsWith(it) } }
+            folders = MediaLibrary.foldersOf(allVideos) { prefs.folderCover(it) }
+            showSorted()
+        }
+        refresh.load(requireContext(), { prefs.hiddenFolders },
+            display = { videos ->
                 allVideos = videos
-                folders = MediaLibrary.foldersOf(videos) { path -> prefs.folderCover(path) }
+                folders = MediaLibrary.foldersOf(videos) { prefs.folderCover(it) }
                 showSorted()
             },
+            loading = { busy ->
+                b.loading.visibility = if (busy) View.VISIBLE else View.GONE
+                if (busy) b.empty.visibility = View.GONE
+            },
+            failed = { Toast.makeText(b.root.context, R.string.grid_refresh_failed, Toast.LENGTH_SHORT).show() },
         )
     }
 
@@ -400,6 +411,7 @@ class FoldersFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        refresh.cancel()
         searchField = null
         binding = null
         super.onDestroyView()

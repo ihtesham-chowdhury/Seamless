@@ -3,6 +3,7 @@
 
     <!-- Android 13+ uses the granular media permission; older releases use the broad one. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.MANAGE_MEDIA" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />

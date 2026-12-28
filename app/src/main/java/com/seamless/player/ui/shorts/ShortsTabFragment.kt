@@ -33,13 +33,12 @@ import com.seamless.player.data.ShortsSource
 import com.seamless.player.data.Video
 import com.seamless.player.data.VideoFolder
 import com.seamless.player.databinding.FragmentShortsBinding
-import com.seamless.player.ui.MainActivity
 import com.seamless.player.ui.common.SortLabels
 import com.seamless.player.ui.common.ViewChoice
 import com.seamless.player.ui.common.ViewOptionsSheet
 import com.seamless.player.ui.library.VideoAdapter
 import com.seamless.player.ui.nav.GlassView
-import com.seamless.player.util.Background
+import com.seamless.player.data.GridRefresh
 import com.seamless.player.util.applyFloatingNavInset
 
 /**
@@ -79,7 +78,7 @@ class ShortsTabFragment : Fragment() {
     private val folderAdapter = ShortsSourceAdapter { folder, checked ->
         prefs.shortsFolders = if (checked) prefs.shortsFolders + folder.path
         else prefs.shortsFolders - folder.path
-        updateCount()
+        updateCount(animate = true)
     }
 
     /** Masonry and grid: the wall. */
@@ -313,7 +312,7 @@ class ShortsTabFragment : Fragment() {
         super.onStart()
         // Both can have changed elsewhere: the mode in Settings, a favourite in the feed.
         applySourceMode()
-        if (MainActivity.hasVideoPermission(requireContext())) load()
+        load()
     }
 
     /**
@@ -455,28 +454,27 @@ class ShortsTabFragment : Fragment() {
 
     // ---- loading ----
 
+    private val refresh = GridRefresh()
+
     private fun load() {
         val b = binding ?: return
-        b.loading.visibility = View.VISIBLE
-        Background.run(
-            work = {
-                val context = context
-                    ?: return@run emptyList<Video>() to emptyList<VideoFolder>()
-                val videos = MediaLibrary.queryAll(context, prefs.foldersExcludedFromFeed)
-                videos to MediaLibrary.foldersOf(videos)
-            },
-            then = { (videos, folders) ->
-                val current = binding ?: return@run
-                current.loading.visibility = View.GONE
+        refresh.load(requireContext(), { prefs.foldersExcludedFromFeed },
+            display = { videos ->
                 allVideos = videos
                 if (!wholeDevice) {
-                    this.folders = MediaLibrary.sortFolders(folders, prefs.sortFor(Prefs.SCOPE_LIBRARY))
+                    folders = MediaLibrary.sortFolders(MediaLibrary.foldersOf(videos), prefs.sortFor(Prefs.SCOPE_LIBRARY))
                     folderAdapter.duplicateNames = folders.groupingBy { it.name }.eachCount()
                         .filterValues { it > 1 }.keys
                 }
                 showClips()
                 updateCount()
             },
+            loading = { busy ->
+                b.loading.isVisible = busy
+                if (busy) b.empty.isVisible = false
+            },
+            failed = { android.widget.Toast.makeText(b.root.context, R.string.grid_refresh_failed,
+                android.widget.Toast.LENGTH_SHORT).show() },
         )
     }
 
@@ -614,7 +612,7 @@ class ShortsTabFragment : Fragment() {
         b.emptyBody.isVisible = false
     }
 
-    private fun updateCount() {
+    private fun updateCount(animate: Boolean = false) {
         val b = binding ?: return
         if (wholeDevice) return
         filterFolders(false)
@@ -623,9 +621,18 @@ class ShortsTabFragment : Fragment() {
         b.videoTotal.text = total.toString()
         b.play.contentDescription = getString(R.string.shorts_play) + ", " +
             resources.getQuantityString(R.plurals.clip_total, total, total)
-        if (b.play.isEnabled == show) return
-        b.play.isEnabled = show
+        val wasVisible = b.play.visibility == View.VISIBLE && b.play.isEnabled
         b.play.animate().cancel()
+        b.play.isEnabled = show
+        // A new container can already be enabled while still invisible. Always bind both.
+        if (!animate || wasVisible == show || !b.play.isLaidOut) {
+            b.play.visibility = if (show) View.VISIBLE else View.INVISIBLE
+            b.play.alpha = if (show) 1f else 0f
+            b.play.translationY = 0f
+            b.play.scaleX = 1f
+            b.play.scaleY = 1f
+            return
+        }
         val offset = 8f * resources.displayMetrics.density
         if (show) {
             b.play.visibility = View.VISIBLE
@@ -643,6 +650,10 @@ class ShortsTabFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        refresh.cancel()
+        appliedLayout = null
+        showingFolders = false
+        binding?.play?.animate()?.cancel()
         binding?.list?.adapter = null
         binding = null
         super.onDestroyView()

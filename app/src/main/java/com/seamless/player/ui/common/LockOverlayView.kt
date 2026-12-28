@@ -68,8 +68,11 @@ class LockOverlayView @JvmOverloads constructor(
         isFocusable = true
         visibility = GONE
 
+        val label = findViewById<View>(R.id.slide_label)
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) = Unit
+            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                label.alpha = (1f - progress / 44f).coerceIn(0f, 1f)
+            }
             override fun onStartTrackingTouch(bar: SeekBar) = Unit
             override fun onStopTrackingTouch(bar: SeekBar) {
                 // Only a near-complete slide counts; anything less springs back.

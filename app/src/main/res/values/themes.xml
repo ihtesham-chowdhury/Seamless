@@ -28,7 +28,7 @@
     </style>
 
     <!-- Player surfaces: always black, never a light background flashing behind video. -->
-    <style name="Theme.Seamless.Fullscreen" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.Seamless.Fullscreen" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/black</item>
         <item name="android:navigationBarColor">@color/black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

@@ -87,6 +87,7 @@ class ShortsActivity : AppCompatActivity(), ShortsAdapter.Host {
     private val preloadWindow = mutableSetOf<Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.seamless.player.ui.common.ThemeManager.applyAccent(this, (application as SeamlessApp).prefs.accentColor)
         super.onCreate(savedInstanceState)
         binding = ActivityShortsBinding.inflate(layoutInflater)
         setContentView(binding.root)

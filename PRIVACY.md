@@ -62,6 +62,7 @@ Seamless uses these permissions
 - `READ_EXTERNAL_STORAGE` on Android 12 and older — the same thing, older name
 - `MODIFY_AUDIO_SETTINGS` — to attach the audio effect used for volume above 100%
 - `INTERNET` — for the subtitle lookup above, and nothing else
+- `MANAGE_MEDIA` — optional Android 12+ special access to skip repeated system confirmation prompts for media operations. Seamless still asks before deletion.
 - `RECEIVE_BOOT_COMPLETED` — to keep the local Trash cleanup job scheduled across restarts
 
 `MODIFY_AUDIO_SETTINGS` is a *normal* permission: granted at install, no prompt, and it gives
@@ -142,8 +143,7 @@ Android can delay background jobs. Clearing app data or uninstalling Seamless al
 removes all recovery copies. With Trash disabled, or on Android 10, deletion is permanent.
 Switching Trash off leaves existing copies available until expiry.
 
-**Check device trash** lists accessible trashed videos from Android, which may include
-videos removed by other apps. Emptying Seamless Trash does not clear device trash.
+Restore All returns videos to their original folders. If Android denies access, the affected copies remain in Seamless Trash until expiry. Device trash is managed separately by Android.
 
 ## Folder locking
 

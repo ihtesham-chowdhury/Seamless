@@ -117,7 +117,8 @@ class FolderVideosActivity : AppCompatActivity() {
         // Pad the column, not the toolbar. A MaterialToolbar has a fixed height, so padding
         // it does not make it taller — it just pushes the title and menu icons down out of
         // their own bounds and onto whatever sits below, which here is the search field.
-        binding.root.applyTopSystemInset()
+        if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES) binding.root.applyTopSystemInset()
         binding.list.applyBottomAndSideInsets()
 
         mediaOps = MediaOps(this, consentLauncher).apply {
@@ -279,7 +280,7 @@ class FolderVideosActivity : AppCompatActivity() {
         if (chosen.isEmpty()) return
         if (prefs.shortsTrash) {
             AlertDialog.Builder(this).setTitle("Move to Trash?")
-                .setMessage("Keep a recovery copy of ${chosen.size} video(s) in Seamless for 7 days. Android will ask to delete the originals.")
+                .setMessage("Keep a recovery copy of ${chosen.size} video(s) in Seamless for 7 days. The originals will be removed after copying.")
                 .setPositiveButton("Move to Trash") { _, _ -> trashMove.begin(chosen) }
                 .setNegativeButton(android.R.string.cancel, null).show()
             return
@@ -305,19 +306,23 @@ class FolderVideosActivity : AppCompatActivity() {
 
     // ---- loading and presentation ----
 
+    private val refresh = com.seamless.player.data.GridRefresh()
+
+    override fun onDestroy() {
+        refresh.cancel()
+        super.onDestroy()
+    }
+
     private fun load() {
         val path = folderPath
-        Background.run(
-            work = {
-                val all = MediaLibrary.queryAll(this, prefs.hiddenFolders)
-                MediaLibrary.videosUnder(all, setOf(path)) to
-                    MediaLibrary.foldersOf(all).map { it.path }.filter { it != path }.sorted()
-            },
-            then = { (inFolder, others) ->
-                videos = inFolder
-                allFolderPaths = others
+        refresh.load(this, { prefs.hiddenFolders },
+            display = { all ->
+                videos = MediaLibrary.videosUnder(all, setOf(path))
+                allFolderPaths = MediaLibrary.foldersOf(all).map { it.path }.filter { it != path }.sorted()
                 showSorted()
             },
+            loading = {},
+            failed = { Toast.makeText(this, R.string.grid_refresh_failed, Toast.LENGTH_SHORT).show() },
         )
     }
 

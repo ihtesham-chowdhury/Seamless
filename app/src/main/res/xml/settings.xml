@@ -122,6 +122,11 @@
             android:summary="@string/shorts_trash_summary"
             android:title="@string/shorts_trash_title" />
 
+        <Preference android:key="media_access"
+            android:icon="@drawable/ic_shorts_delete"
+            android:layout="@layout/pref_row_middle"
+            android:title="Media management access" />
+
         <Preference android:key="open_trash"
             android:icon="@drawable/ic_shorts_delete"
             android:layout="@layout/pref_row_middle"

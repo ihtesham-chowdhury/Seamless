@@ -32,7 +32,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/sheet_glass_bg"
+        android:background="@drawable/player_panel"
         android:orientation="vertical"
         android:paddingStart="@dimen/sheet_pad_horizontal"
         android:paddingTop="@dimen/sheet_pad_top"
@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/playback_speed"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/panel_ink"
                 android:textSize="@dimen/sheet_title_size"
                 android:textStyle="bold" />
 
@@ -65,14 +65,14 @@
                 android:contentDescription="@string/action_close"
                 android:padding="8dp"
                 android:src="@drawable/ic_close"
-                app:tint="#8AFFFFFF" />
+                app:tint="@color/panel_muted" />
         </LinearLayout>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="2dp"
-            android:background="#1FFFFFFF" />
+            android:background="@color/panel_edge" />
 
         <!-- Tabular figures, so the number does not shuffle sideways as the slider moves. -->
         <TextView
@@ -80,10 +80,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sheet_group_gap_tight"
-            android:fontFamily="sans-serif-light"
+            android:fontFamily="sans-serif-medium"
             android:fontFeatureSettings="tnum"
+            android:contentDescription="@string/speed_reset"
             android:gravity="center"
-            android:textColor="#FFFFFFFF"
+            android:textColor="?attr/colorPrimary"
             android:textSize="@dimen/speed_readout_size" />
 
         <LinearLayout
@@ -102,7 +103,7 @@
                 android:contentDescription="@string/speed_slower"
                 android:padding="10dp"
                 android:src="@drawable/ic_speed_minus"
-                app:tint="#FFFFFFFF" />
+                app:tint="@color/panel_ink" />
 
             <!--
               Hundredths, not the 0.25-3.0 it stands for. A Material Slider throws at layout if
@@ -117,6 +118,10 @@
                 android:layout_marginStart="4dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
+                app:thumbColor="?attr/colorPrimary"
+                app:trackColorActive="?attr/colorPrimary"
+                app:trackColorInactive="@color/panel_edge"
+                app:haloColor="@color/panel_tile"
                 android:stepSize="5"
                 android:valueFrom="25"
                 android:valueTo="300" />
@@ -129,7 +134,7 @@
                 android:contentDescription="@string/speed_faster"
                 android:padding="10dp"
                 android:src="@drawable/ic_speed_plus"
-                app:tint="#FFFFFFFF" />
+                app:tint="@color/panel_ink" />
         </LinearLayout>
 
         <!-- The preset rows go in here; SpeedSheet builds them from the preset list. -->

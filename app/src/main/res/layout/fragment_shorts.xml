@@ -240,7 +240,8 @@
                         android:contentDescription="@string/shorts_play"
                         android:padding="8dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_shuffle" />
+                        android:src="@drawable/ic_shuffle"
+                        app:tint="?attr/colorOnSurface" />
                 </LinearLayout>
             </LinearLayout>
 

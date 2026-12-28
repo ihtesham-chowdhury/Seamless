@@ -85,6 +85,7 @@ class SpeedSheet(
 
         fun render(fromSlider: Boolean) {
             binding.readout.text = readout(current)
+            binding.readout.contentDescription = format(current) + "× · " + context.getString(R.string.speed_reset)
             // Not written back while the finger is on it: setting a slider's value from inside its
             // own change listener fights the drag and makes the thumb stutter.
             if (!fromSlider) binding.slider.value = hundredths(current).toFloat()
@@ -109,6 +110,7 @@ class SpeedSheet(
         binding.slider.addOnChangeListener { _, value, fromUser ->
             if (fromUser) choose(value / 100f, fromSlider = true)
         }
+        binding.readout.setOnClickListener { choose(1f) }
         binding.slower.setOnClickListener { choose(current - STEP) }
         binding.faster.setOnClickListener { choose(current + STEP) }
         pills.forEach { (speed, pill) -> pill.value.setOnClickListener { choose(speed) } }

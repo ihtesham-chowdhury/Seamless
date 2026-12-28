@@ -64,7 +64,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             select(selectedTab)
         } else {
-            tabHoldsTopInset = selectedTab == R.id.nav_shorts
+            tabHoldsTopInset = holdsInset(selectedTab)
             applyContentTopInset()
             binding.navPill.select(selectedTab, animate = false)
         }
@@ -82,6 +82,10 @@ class MainActivity : AppCompatActivity() {
     private var systemTopInset = 0
     private var tabHoldsTopInset = false
 
+    private fun holdsInset(tab: Int) = tab == R.id.nav_shorts ||
+        (tab == R.id.nav_library && resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK != android.content.res.Configuration.UI_MODE_NIGHT_YES)
+
     private fun applyContentTopInset() {
         binding.content.updatePadding(top = if (tabHoldsTopInset) 0 else systemTopInset)
     }
@@ -96,7 +100,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         selectedTab = id
-        tabHoldsTopInset = id == R.id.nav_shorts
+        tabHoldsTopInset = holdsInset(id)
         applyContentTopInset()
         // The selection starts moving before the page is swapped. The capsule's motion is
         // stepped from the frame clock and never jumps ahead after a slow frame, so the new tab

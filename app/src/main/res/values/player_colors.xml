@@ -1,0 +1,10 @@
+<resources>
+    <color name="panel_top">#FCFFFFFF</color>
+    <color name="panel_bottom">#F9F3F3F8</color>
+    <color name="panel_ink">#17171E</color>
+    <color name="panel_muted">#565663</color>
+    <color name="panel_tile">#0F141420</color>
+    <color name="panel_edge">#20101420</color>
+    <color name="lock_surface">#F5FAFAFF</color>
+    <color name="lock_edge">#22171725</color>
+</resources>

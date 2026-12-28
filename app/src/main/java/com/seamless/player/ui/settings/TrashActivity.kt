@@ -1,11 +1,10 @@
 package com.seamless.player.ui.settings
 
 import android.os.Bundle
-import android.provider.MediaStore
+import android.net.Uri
 import android.text.format.Formatter
 import android.view.View
 import android.widget.*
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -27,8 +26,14 @@ class TrashActivity : AppCompatActivity() {
     private lateinit var content: LinearLayout
     private var unlocked = false
     private var working = false
-    private val recover = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-        if (it.resultCode == RESULT_OK) toast("Restored from device trash")
+    private var remaining = emptyList<List<TrashEntry>>()
+    private var restoredCount = 0
+    private var restoreCount = 0
+    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (remaining.isEmpty()) return@registerForActivityResult
+        val group = remaining.first()
+        remaining = remaining.drop(1)
+        if (tree == null) nextFolder() else restoreGroup(group, tree)
     }
 
     override fun onCreate(state: Bundle?) {
@@ -78,14 +83,21 @@ class TrashActivity : AppCompatActivity() {
         content.addView(text(if (entries.isEmpty()) "Trash is empty" else
             "${entries.size} ${if (entries.size == 1) "video" else "videos"}  ·  $bytes", 22, true))
         content.addView(text("Restore videos within 7 days. Clearing app data or uninstalling Seamless also empties this Trash.", 14))
-        if (entries.isNotEmpty()) content.addView(MaterialButton(this).apply {
-            text = "Empty Trash"
-            setOnClickListener { confirm(entries) }
-        })
-        content.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = "Check device trash"
-            setOnClickListener { legacy() }
-        })
+        if (entries.isNotEmpty()) {
+            content.addView(MaterialButton(this).apply {
+                text = "Restore all"
+                setOnClickListener {
+                    AlertDialog.Builder(this@TrashActivity).setTitle("Restore all videos?")
+                        .setMessage("Return all videos to their original folders. If a folder needs access, Android will ask you to select it.")
+                        .setPositiveButton("Restore all") { _, _ -> restore(entries) }
+                        .setNegativeButton(android.R.string.cancel, null).show()
+                }
+            })
+            content.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "Empty Trash"
+                setOnClickListener { confirm(entries) }
+            })
+        }
         for (item in entries) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -105,7 +117,7 @@ class TrashActivity : AppCompatActivity() {
                 })
                 addView(MaterialButton(context).apply {
                     text = "Restore"
-                    setOnClickListener { runChange { "Restored to " + TrashStore.restore(this@TrashActivity, item) } }
+                    setOnClickListener { restore(listOf(item)) }
                 })
             })
             content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
@@ -135,34 +147,53 @@ class TrashActivity : AppCompatActivity() {
             })
     }
 
-    // Earlier releases used Android trash. Its rows have no reliable Seamless provenance.
-    // Keep them separate and restore-only, even when the user empties Seamless Trash.
-    private fun legacy() {
-        if (android.os.Build.VERSION.SDK_INT < 30) return
-        val collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    private fun restore(items: List<TrashEntry>) {
+        if (working) return
+        working = true
+        restoredCount = 0
+        restoreCount = items.size
+        content.removeAllViews()
+        content.addView(text("Restoring videos…", 18, true))
+        content.addView(ProgressBar(this))
+        restoreGroup(items, null)
+    }
+
+    private fun restoreGroup(items: List<TrashEntry>, tree: Uri?) {
         Background.run(work = {
-            val options = Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY) }
-            val excluded = prefs.foldersExcludedFromFeed
-            val rows = mutableListOf<Pair<String, android.net.Uri>>()
-            contentResolver.query(collection, arrayOf("_id", "_display_name", "relative_path"), options, null)?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    val path = cursor.getString(2) ?: continue
-                    if (excluded.none { path.startsWith(it) }) {
-                        rows += cursor.getString(1).orEmpty() to android.content.ContentUris.withAppendedId(collection, cursor.getLong(0))
-                    }
-                }
+            items.filter { item ->
+                runCatching {
+                    if (tree == null) TrashStore.restore(this, item)
+                    else TrashStore.restoreToFolder(this, item, tree)
+                }.isFailure
             }
-            rows
-        }, then = { rows ->
+        }, then = { failed ->
             if (isDestroyed || isFinishing) return@run
-            if (rows.isEmpty()) toast("No accessible videos found. Also check your gallery’s Trash.")
-            else AlertDialog.Builder(this).setTitle("Device trash · select to restore")
-                .setItems(rows.map { it.first }.toTypedArray()) { _, i ->
-                    runCatching {
-                        val request = MediaStore.createTrashRequest(contentResolver, listOf(rows[i].second), false)
-                        recover.launch(IntentSenderRequest.Builder(request.intentSender).build())
-                    }.onFailure { toast("Try restoring this video in your gallery.") }
-                }.setNegativeButton(android.R.string.cancel, null).show()
-        }, onFailure = { toast("Device trash unavailable. Check your gallery.") })
+            restoredCount += items.size - failed.size
+            if (tree == null) remaining = failed.groupBy { it.volume to it.path }.values.toList()
+            nextFolder()
+        })
+    }
+
+    private fun nextFolder() {
+        if (remaining.isEmpty()) {
+            val failed = restoreCount - restoredCount
+            toast("Restored $restoredCount of $restoreCount" +
+                if (failed > 0) ". Check storage and folder access. Unrestored videos stay in Trash until expiry." else "")
+            working = false
+            reload()
+            return
+        }
+        val item = remaining.first().first()
+        fun skip() {
+            remaining = remaining.drop(1)
+            nextFolder()
+        }
+        AlertDialog.Builder(this).setTitle("Select original folder")
+            .setMessage("Android could not restore directly. Select this folder to retry:\n" + item.path)
+            .setPositiveButton("Select folder") { _, _ ->
+                try { pickFolder.launch(null) } catch (_: android.content.ActivityNotFoundException) { skip() }
+            }
+            .setNegativeButton("Skip") { _, _ -> skip() }
+            .setOnCancelListener { skip() }.show()
     }
 }

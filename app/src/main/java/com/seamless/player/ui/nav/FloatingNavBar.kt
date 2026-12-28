@@ -516,7 +516,7 @@ class FloatingNavBar @JvmOverloads constructor(
     private fun dp(value: Float) = value * density
 
     private companion object {
-        const val ISLAND_HEIGHT = 70f
+        const val ISLAND_HEIGHT = 64f
         const val ISLAND_PAD = 2f
 
         const val GLASS_HEIGHT = 64f

@@ -123,6 +123,7 @@ class PlayerActivity : AppCompatActivity(), PlayerGestureLayout.Listener, Player
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.seamless.player.ui.common.ThemeManager.applyAccent(this, (application as SeamlessApp).prefs.accentColor)
         super.onCreate(savedInstanceState)
         binding = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)

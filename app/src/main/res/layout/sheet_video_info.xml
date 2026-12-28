@@ -1,13 +1,13 @@
 <com.seamless.player.ui.common.CappedColumn xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:background="@drawable/sheet_glass_bg" android:paddingHorizontal="18dp"
+    android:background="@drawable/player_panel" android:paddingHorizontal="18dp"
     android:paddingVertical="10dp" android:orientation="vertical">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical">
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-            android:text="@string/info_title" android:textSize="18sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+            android:text="@string/info_title" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/panel_ink"/>
         <ImageButton android:id="@+id/close" android:layout_width="40dp" android:layout_height="40dp"
-            android:background="@drawable/circle_control_bg" android:src="@drawable/ic_close"
+            android:background="@drawable/info_tile" android:tint="@color/panel_ink" android:src="@drawable/ic_close"
             android:contentDescription="@string/action_close"/>
     </LinearLayout>
     <ScrollView android:id="@+id/scroll" android:layout_width="match_parent"
@@ -16,86 +16,86 @@
             android:orientation="vertical">
             <TextView android:id="@+id/filename" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textSize="22sp" android:textStyle="bold"
-                android:layout_marginTop="6dp" android:textColor="#FFFFFF"/>
+                android:layout_marginTop="6dp" android:textColor="@color/panel_ink"/>
             <TextView android:id="@+id/folder" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:drawableStart="@drawable/ic_nav_library" android:drawablePadding="7dp" android:gravity="center_vertical"
-                android:textSize="13sp" android:textColor="#C4C1CA" android:drawableTint="#C4C1CA"/>
+                android:textSize="13sp" android:textColor="@color/panel_muted" android:drawableTint="@color/panel_muted"/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginVertical="12dp" android:background="@drawable/info_tile"
                 android:paddingVertical="10dp" android:gravity="center_vertical">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1.35" android:gravity="center" android:orientation="vertical">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/info_resolution" android:textSize="12sp" android:textColor="#C4C1CA"/>
+                        android:text="@string/info_resolution" android:textSize="12sp" android:textColor="@color/panel_muted"/>
                     <TextView android:id="@+id/resolution" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:gravity="center" android:textSize="15sp" android:fontFamily="sans-serif-medium"
-                        android:textColor="#FFFFFF" android:layout_marginTop="3dp"/>
+                        android:textColor="@color/panel_ink" android:layout_marginTop="3dp"/>
                 </LinearLayout>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/info_duration" android:textSize="12sp" android:textColor="#C4C1CA"/>
+                        android:text="@string/info_duration" android:textSize="12sp" android:textColor="@color/panel_muted"/>
                     <TextView android:id="@+id/duration" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:gravity="center" android:textSize="15sp" android:fontFamily="sans-serif-medium"
-                        android:textColor="#FFFFFF" android:layout_marginTop="3dp"/>
+                        android:textColor="@color/panel_ink" android:layout_marginTop="3dp"/>
                 </LinearLayout>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/info_size" android:textSize="12sp" android:textColor="#C4C1CA"/>
+                        android:text="@string/info_size" android:textSize="12sp" android:textColor="@color/panel_muted"/>
                     <TextView android:id="@+id/size" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:gravity="center" android:textSize="15sp" android:fontFamily="sans-serif-medium"
-                        android:textColor="#FFFFFF" android:layout_marginTop="3dp"/>
+                        android:textColor="@color/panel_ink" android:layout_marginTop="3dp"/>
                 </LinearLayout>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minHeight="34dp" android:gravity="center_vertical">
                 <ImageView android:layout_width="18dp" android:layout_height="18dp"
                     android:src="@drawable/ic_pref_landscape"
-                    android:tint="#C4C1CA" android:contentDescription="@null"/>
+                    android:tint="@color/panel_muted" android:contentDescription="@null"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="8dp" android:text="@string/info_video" android:textColor="#C4C1CA"/>
+                    android:layout_marginHorizontal="8dp" android:text="@string/info_video" android:textColor="@color/panel_muted"/>
                 <TextView android:id="@+id/video" android:layout_width="0dp" android:layout_weight="1"
-                    android:layout_height="wrap_content" android:gravity="end" android:textColor="#FFFFFF"
+                    android:layout_height="wrap_content" android:gravity="end" android:textColor="@color/panel_ink"
                     android:fontFamily="sans-serif-medium"/>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minHeight="34dp" android:gravity="center_vertical">
                 <ImageView android:layout_width="18dp" android:layout_height="18dp"
                     android:src="@drawable/ic_audio_track"
-                    android:tint="#C4C1CA" android:contentDescription="@null"/>
+                    android:tint="@color/panel_muted" android:contentDescription="@null"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="8dp" android:text="@string/info_audio" android:textColor="#C4C1CA"/>
+                    android:layout_marginHorizontal="8dp" android:text="@string/info_audio" android:textColor="@color/panel_muted"/>
                 <TextView android:id="@+id/audio" android:layout_width="0dp" android:layout_weight="1"
-                    android:layout_height="wrap_content" android:gravity="end" android:textColor="#FFFFFF"
+                    android:layout_height="wrap_content" android:gravity="end" android:textColor="@color/panel_ink"
                     android:fontFamily="sans-serif-medium"/>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minHeight="34dp" android:gravity="center_vertical">
                 <ImageView android:layout_width="18dp" android:layout_height="18dp"
                     android:src="@drawable/ic_closed_caption"
-                    android:tint="#C4C1CA" android:contentDescription="@null"/>
+                    android:tint="@color/panel_muted" android:contentDescription="@null"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="8dp" android:text="@string/info_subtitles" android:textColor="#C4C1CA"/>
+                    android:layout_marginHorizontal="8dp" android:text="@string/info_subtitles" android:textColor="@color/panel_muted"/>
                 <TextView android:id="@+id/subtitles" android:layout_width="0dp" android:layout_weight="1"
-                    android:layout_height="wrap_content" android:gravity="end" android:textColor="#FFFFFF"
+                    android:layout_height="wrap_content" android:gravity="end" android:textColor="@color/panel_ink"
                     android:fontFamily="sans-serif-medium"/>
             </LinearLayout>
             <View android:layout_width="match_parent" android:layout_height="1dp"
-                android:background="#20FFFFFF" android:layout_marginTop="6dp"/>
+                android:background="@color/panel_edge" android:layout_marginTop="6dp"/>
             <TextView android:id="@+id/more" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minHeight="46dp" android:text="@string/info_more" android:gravity="center_vertical"
-                android:fontFamily="sans-serif-medium" android:textColor="#FFAD91" android:drawableTint="#FFAD91"
+                android:fontFamily="sans-serif-medium" android:textColor="?attr/colorPrimary" android:drawableTint="?attr/colorPrimary"
                 android:drawableEnd="@drawable/ic_arrow_down" android:background="@drawable/ripple_sheet_row"
                 android:focusable="true"/>
             <TextView android:id="@+id/details" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#EAE8EE" android:lineSpacingExtra="3dp" android:paddingBottom="12dp"
+                android:textColor="@color/panel_ink" android:lineSpacingExtra="3dp" android:paddingBottom="12dp"
                 android:visibility="gone" android:textIsSelectable="true"/>
         </LinearLayout>
     </ScrollView>
     <TextView android:id="@+id/copy" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:minHeight="44dp" android:gravity="center" android:background="@drawable/segment_track"
-        android:backgroundTint="#18FFFFFF" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium"
-        android:focusable="true" android:text="@string/info_copy" android:drawableStart="@drawable/ic_copy_info"
+        android:backgroundTint="@color/panel_tile" android:textColor="@color/panel_ink" android:fontFamily="sans-serif-medium"
+        android:focusable="true" android:text="@string/info_copy" android:drawableStart="@drawable/ic_copy_info" android:drawableTint="@color/panel_ink"
         android:paddingHorizontal="18dp"/>
 </com.seamless.player.ui.common.CappedColumn>

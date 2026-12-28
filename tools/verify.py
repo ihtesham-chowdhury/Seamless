@@ -50,6 +50,9 @@ def collect_resources():
     for dirpath, _, files in os.walk(RES):
         folder = os.path.basename(dirpath)
         for name in files:
+            if folder.startswith("drawable") and name.endswith((".webp", ".png", ".jpg", ".jpeg", ".gif")):
+                declared["drawable"].add(name.split(".")[0])
+                continue
             if not name.endswith(".xml"):
                 continue
             text = read(os.path.join(dirpath, name))

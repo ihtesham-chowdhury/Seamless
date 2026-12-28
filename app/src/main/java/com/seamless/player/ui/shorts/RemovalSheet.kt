@@ -64,7 +64,7 @@ internal fun ShortsActivity.showRemovalSheet(clip: Video, trash: Boolean, result
     panel.addView(card, -1, -2)
     panel.addView(label(if (trash) "Move video to Trash?" else "Delete video permanently?", 17, true)
         .apply { setPadding(0, dp(18), 0, dp(6)) })
-    panel.addView(label(if (trash) "Restore it in Settings → Trash within 7 days. Android will ask to delete the original after Seamless saves a copy."
+    panel.addView(label(if (trash) "Restore it in Settings → Trash within 7 days. Seamless saves a copy before removing the original."
         else "This video will be removed from your device and cannot be restored from Seamless.", 13, false))
     var confirmed = false
     val buttons = LinearLayout(this).apply { setPadding(0, dp(16), 0, 0) }

@@ -32,11 +32,75 @@ class StylePicker(
     private val onChosen: () -> Unit,
 ) {
 
-    fun showTimelines() = show(false)
+    fun showNavBars() {
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(context)
+        val sheet = com.seamless.player.databinding.SheetNavigationBinding.inflate(inflater)
+        val sample = com.seamless.player.databinding.NavStageBinding.inflate(inflater)
+        val config = context.resources.configuration
+        fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
+        sheet.preview.layoutParams.height = dp((config.screenHeightDp / 4).coerceIn(120, 240))
+        sheet.preview.addView(sample.root, -1, -1)
+        sample.wall.background = null
+        sample.backdrop.addView(scene(), -1, -1)
+        sample.bar.backdrop = sample.backdrop
+        (sample.bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin = dp(14)
+        listOf(sample.previewLibrary, sample.previewShorts, sample.previewSettings).forEach { tab ->
+            tab.setOnClickListener { sample.bar.select(tab.id, true) }
+        }
 
-    fun showNavBars() = show(true)
+        val accent = com.google.android.material.color.MaterialColors.getColor(sheet.root,
+            androidx.appcompat.R.attr.colorPrimary)
+        val ink = com.google.android.material.color.MaterialColors.getColor(sheet.root,
+            com.google.android.material.R.attr.colorOnSurfaceVariant)
+        var pending = prefs.appliedNavStyle
+        fun locked(style: NavStyle) = style.pro && !prefs.proUnlocked
+        fun choose(style: NavStyle) {
+            pending = style
+            sample.bar.setStyle(style)
+            NavStyle.entries.forEachIndexed { index, option ->
+                val chip = sheet.styles.getChildAt(index) as TextView
+                chip.isSelected = option == style
+                chip.setTextColor(if (chip.isSelected) accent else ink)
+                chip.background = if (chip.isSelected) android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(28).toFloat()
+                    setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 36))
+                } else null
+            }
+            sheet.commit.text = if (locked(style)) context.getString(R.string.view_pro_options)
+                else context.getString(R.string.apply_style, context.getString(navLabel(style)))
+        }
+        NavStyle.entries.forEach { style ->
+            sheet.styles.addView(TextView(context).apply {
+                setText(navLabel(style))
+                gravity = android.view.Gravity.CENTER
+                textSize = 12f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                minHeight = dp(48)
+                setPadding(dp(3), dp(6), dp(3), dp(6))
+                isFocusable = true
+                setOnClickListener { choose(style) }
+            }, LinearLayout.LayoutParams(0, -1, if (style == NavStyle.ISLAND) 1.16f else 1f))
+        }
+        choose(pending)
+        sample.bar.select(sample.previewShorts.id, false)
+        sheet.close.setOnClickListener { dialog.dismiss() }
+        sheet.commit.setOnClickListener {
+            dialog.dismiss()
+            if (locked(pending)) onLocked() else {
+                prefs.navStyle = pending
+                onChosen()
+            }
+        }
+        dialog.setContentView(sheet.root)
+        dialog.behavior.apply {
+            maxWidth = dp(560)
+            skipCollapsed = true
+            state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        }
+        dialog.show()
+    }
 
-    private fun show(nav: Boolean) {
+    fun showTimelines() {
         val b = DialogStylePickerBinding.inflate(inflater)
         val dialog = Dialog(context, android.R.style.Theme_Material_NoActionBar)
         dialog.setContentView(b.root)
@@ -67,180 +131,52 @@ class StylePicker(
         b.stage.layoutParams.height = dp(if (wide) (config.screenHeightDp - 250).coerceIn(104, 190)
             else (config.screenHeightDp / 5).coerceIn(100, 205))
         b.stage.clipToOutline = true
-        b.title.setText(if (nav) R.string.settings_nav_style_title else R.string.settings_seek_bar_title)
-        b.hint.setText(if (nav) R.string.preview_tabs else R.string.preview_seek)
+        b.title.setText(R.string.settings_seek_bar_title)
+        b.hint.setText(R.string.preview_seek)
         b.close.setOnClickListener { dialog.dismiss() }
         val decorators = mutableListOf<(Int) -> Unit>()
-        var pending = if (nav) prefs.appliedNavStyle.ordinal else prefs.appliedSeekBarStyle.ordinal
+        var pending = prefs.appliedSeekBarStyle.ordinal
         val onPreview: (Int) -> Unit
-        var cleanup: () -> Unit = {}
+        val cleanup: () -> Unit
 
         fun locked(i: Int) = !prefs.proUnlocked &&
-            (if (nav) NavStyle.entries[i].pro else SeekBarStyle.entries[i].pro)
+            SeekBarStyle.entries[i].pro
 
         fun choose(i: Int) {
             pending = i
             decorators.forEach { it(i) }
-            val label = if (nav) navLabel(NavStyle.entries[i]) else timelineLabel(SeekBarStyle.entries[i])
+            val label = timelineLabel(SeekBarStyle.entries[i])
             b.commit.text = if (locked(i)) context.getString(R.string.view_pro_options)
                 else context.getString(R.string.apply_style, context.getString(label))
         }
 
-        if (nav) {
-            b.title.textSize = 20f
-            b.body.gravity = android.view.Gravity.CENTER
-            b.sample.visibility = View.GONE
-            b.scroll.visibility = View.GONE
-            val pager = androidx.viewpager2.widget.ViewPager2(context)
-            val rv = pager.getChildAt(0) as androidx.recyclerview.widget.RecyclerView
-            val accent = com.google.android.material.color.MaterialColors.getColor(b.root,
-                androidx.appcompat.R.attr.colorPrimary)
-            val border = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 184)
-            val radius = dp(26).toFloat()
-            val styles = NavStyle.entries
-            val title = TextView(context).apply {
-                textSize = 19f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                gravity = android.view.Gravity.CENTER
-                setPadding(0, dp(14), 0, dp(5))
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        b.stage.addView(scene(), -1, -1)
+        val controls = inflater.inflate(R.layout.player_controls, b.stage, false)
+        b.stage.addView(controls)
+        val sample = Demo(controls)
+        cleanup = { sample.stop() }
+        onPreview = { ControlSkin.apply(controls, SeekBarStyle.entries[it]) }
+        SeekBarStyle.entries.forEachIndexed { i, style ->
+            val row = ItemSeekBarChoiceBinding.inflate(inflater, b.list, true)
+            row.name.setText(timelineLabel(style))
+            row.preview.apply {
+                staticPreview = true
+                ground = TimelineBar.Ground.SURFACE
+                this.style = style
+                isEnabled = false
+                setDuration(PREVIEW_DURATION_MS)
+                setBufferedPosition(PREVIEW_BUFFERED_MS)
+                setPosition(PREVIEW_POSITION_MS)
             }
-            val details = TextView(context).apply {
-                gravity = android.view.Gravity.CENTER
-                textSize = 13f
-                alpha = .78f
-            }
-            val dots = LinearLayout(context).apply { gravity = android.view.Gravity.CENTER }
-            val info = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = android.view.Gravity.CENTER
-                addView(title, -1, -2)
-                addView(details, -1, -2)
-                addView(dots, -1, dp(48))
-            }
-            val landscape = wide || config.screenHeightDp < 460 && config.screenWidthDp > 500
-            b.body.orientation = if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            val deckHeight = if (landscape) -1 else dp((config.screenHeightDp - 350).coerceIn(108, 275))
-            b.body.addView(pager, LinearLayout.LayoutParams(if (landscape) 0 else -1,
-                deckHeight, if (landscape) 1.4f else 0f))
-            b.body.addView(android.widget.ScrollView(context).apply { addView(info) },
-                LinearLayout.LayoutParams(if (landscape) 0 else -1, -2, if (landscape) 1f else 0f))
-            rv.clipToPadding = false
-            rv.overScrollMode = View.OVER_SCROLL_NEVER
-            val peek = dp(if (landscape) 14 else 20)
-            rv.setPadding(peek, 0, peek, 0)
-            pager.offscreenPageLimit = 2
-            class Card(val host: android.widget.FrameLayout) : androidx.recyclerview.widget.RecyclerView.ViewHolder(host)
-            pager.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<Card>() {
-                override fun getItemCount() = styles.size
-                override fun onCreateViewHolder(parent: ViewGroup, type: Int) =
-                    Card(android.widget.FrameLayout(context).apply {
-                        layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -1)
-                    })
-                override fun onBindViewHolder(holder: Card, position: Int) {
-                    val sample = com.seamless.player.databinding.NavStageBinding.inflate(inflater)
-                    val card = sample.root
-                    holder.host.removeAllViews()
-                    holder.host.addView(card, android.widget.FrameLayout.LayoutParams(-1, -1).apply {
-                        marginStart = dp(4)
-                        marginEnd = dp(4)
-                    })
-                    card.background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(android.graphics.Color.BLACK)
-                        cornerRadius = radius
-                    }
-                    card.clipToOutline = true
-                    card.foreground = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = radius
-                        setStroke(dp(2), border)
-                    }
-                    sample.wall.background = null
-                    sample.backdrop.addView(scene(), -1, -1)
-                    sample.bar.backdrop = sample.backdrop
-                    (sample.bar.layoutParams as ViewGroup.MarginLayoutParams).apply {
-                        bottomMargin = dp(14)
-                        marginStart = dp(9)
-                        marginEnd = dp(9)
-                    }
-                    sample.bar.setStyle(styles[position])
-                    sample.bar.select(sample.previewShorts.id, false)
-                    listOf(sample.previewLibrary, sample.previewShorts, sample.previewSettings).forEach { tab ->
-                        tab.setOnClickListener { sample.bar.select(tab.id, true) }
-                    }
-                    card.setOnClickListener { pager.setCurrentItem(position, true) }
-                }
-            }
-            pager.setPageTransformer { page, offset ->
-                val distance = kotlin.math.abs(offset).coerceAtMost(1f)
-                page.scaleY = 1f - .08f * distance
-                page.alpha = 1f - .58f * distance
-                (page as ViewGroup).getChildAt(0).foreground?.alpha = (255 * (1 - distance)).toInt()
-            }
-            styles.forEachIndexed { i, style ->
-                dots.addView(android.widget.FrameLayout(context).apply {
-                    contentDescription = context.getString(navLabel(style))
-                    setOnClickListener { pager.setCurrentItem(i, true) }
-                    addView(View(context), android.widget.FrameLayout.LayoutParams(dp(6), dp(6), android.view.Gravity.CENTER))
-                }, dp(36), dp(48))
-            }
-            fun describe(i: Int) {
-                val style = styles[i]
-                title.setText(navLabel(style))
-                details.setText(when (style) {
-                    NavStyle.GLASS -> R.string.motion_frost
-                    NavStyle.ISLAND -> R.string.motion_beam
-                    NavStyle.LIQUID -> R.string.motion_liquid
-                })
-                styles.indices.forEach { n ->
-                    val button = dots.getChildAt(n) as ViewGroup
-                    button.isSelected = n == i
-                    val dot = button.getChildAt(0)
-                    dot.background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = dp(4).toFloat()
-                        setColor(accent)
-                    }
-                    dot.alpha = if (i == n) 1f else .3f
-                    dot.layoutParams = dot.layoutParams.apply { width = dp(if (i == n) 20 else 6) }
-                }
-            }
-            pager.setCurrentItem(pending, false)
-            pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) {
-                    choose(position)
-                    describe(position)
-                }
-            })
-            onPreview = { describe(it) }
-        } else {
-            b.stage.addView(scene(), -1, -1)
-            val controls = inflater.inflate(R.layout.player_controls, b.stage, false)
-            b.stage.addView(controls)
-            val sample = Demo(controls)
-            cleanup = { sample.stop() }
-            onPreview = { ControlSkin.apply(controls, SeekBarStyle.entries[it]) }
-            SeekBarStyle.entries.forEachIndexed { i, style ->
-                val row = ItemSeekBarChoiceBinding.inflate(inflater, b.list, true)
-                row.name.setText(timelineLabel(style))
-                row.preview.apply {
-                    staticPreview = true
-                    ground = TimelineBar.Ground.SURFACE
-                    this.style = style
-                    isEnabled = false
-                    setDuration(PREVIEW_DURATION_MS)
-                    setBufferedPosition(PREVIEW_BUFFERED_MS)
-                    setPosition(PREVIEW_POSITION_MS)
-                }
-                decorators += { dress(row.root, row.badge, row.check, style.pro, i == it) }
-                row.root.setOnClickListener { choose(i); onPreview(i) }
-            }
+            decorators += { dress(row.root, row.badge, row.check, style.pro, i == it) }
+            row.root.setOnClickListener { choose(i); onPreview(i) }
         }
         choose(pending)
         onPreview(pending)
         b.commit.setOnClickListener {
             dialog.dismiss()
             if (locked(pending)) onLocked() else {
-                if (nav) prefs.navStyle = NavStyle.entries[pending]
-                else prefs.seekBarStyle = SeekBarStyle.entries[pending]
+                prefs.seekBarStyle = SeekBarStyle.entries[pending]
                 onChosen()
             }
         }

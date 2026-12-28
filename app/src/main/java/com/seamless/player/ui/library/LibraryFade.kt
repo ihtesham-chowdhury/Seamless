@@ -1,6 +1,7 @@
 package com.seamless.player.ui.library
 
 import android.content.res.Configuration
+import com.seamless.player.util.applyTopSystemInset
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.updatePadding
@@ -41,6 +42,7 @@ internal fun RecyclerView.addLibraryFade(column: LinearLayout) {
             addView(search)
         }
         layers.addView(controls, -1, -2)
+        controls.applyTopSystemInset()
         controls.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val headerHeight = bottom - top
             if (glass.layoutParams.height != headerHeight) {

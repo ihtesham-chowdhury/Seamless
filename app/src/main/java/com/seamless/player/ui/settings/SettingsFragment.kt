@@ -107,6 +107,28 @@ class SettingsFragment : PreferenceFragmentCompat() {
         // never disagree about a value.
         preferenceManager.sharedPreferencesName = "settings"
         setPreferencesFromResource(R.xml.settings, rootKey)
+        findPreference<Preference>("media_access")?.apply {
+            isVisible = android.os.Build.VERSION.SDK_INT >= 31
+            setOnPreferenceClickListener {
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    val ctx = requireContext()
+                    AlertDialog.Builder(ctx)
+                        .setTitle("Media management access")
+                        .setMessage("Android can allow Seamless to manage media without a separate system prompt for each deletion. Seamless will still ask you to confirm. You can revoke access here anytime.")
+                        .setPositiveButton("Open settings") { _, _ ->
+                            val request = Intent(android.provider.Settings.ACTION_REQUEST_MANAGE_MEDIA,
+                                Uri.parse("package:" + ctx.packageName))
+                            try {
+                                startActivity(request)
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(ctx, "Media management is unavailable on this device.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null).show()
+                }
+                true
+            }
+        }
         findPreference<Preference>("open_trash")?.apply {
             isVisible = android.os.Build.VERSION.SDK_INT >= 30
             setOnPreferenceClickListener {
@@ -646,6 +668,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onResume() {
         super.onResume()
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            findPreference<Preference>("media_access")?.summary =
+                if (android.provider.MediaStore.canManageMedia(requireContext())) "Allowed · Seamless confirms deletions"
+                else "Allow once to skip repeated Android delete prompts"
+        }
         // Play may have granted this somewhere else since the screen was last open: another
         // phone, the Play website, or a purchase that was still pending. A null answer means
         // Play could not be asked, which is not the same as "not bought".

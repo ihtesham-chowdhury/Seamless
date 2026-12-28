@@ -10,6 +10,9 @@
     <!-- Slide-to-unlock. Sits low so it never covers the picture. -->
     <FrameLayout
         android:id="@+id/slide_group"
+        android:background="@drawable/slide_surface"
+        android:elevation="6dp"
+        android:paddingHorizontal="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
@@ -24,8 +27,8 @@
             android:layout_height="56dp"
             android:gravity="center"
             android:text="@string/lock_slide_label"
-            android:textColor="#B3FFFFFF"
-            android:textSize="14sp" />
+            android:textColor="@color/panel_ink"
+            android:fontFamily="sans-serif-medium" android:textSize="14sp" />
 
         <SeekBar
             android:id="@+id/lock_slider"
