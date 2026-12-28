@@ -39,6 +39,16 @@
         android:orientation="horizontal"
         android:visibility="gone">
 
+        <ImageButton
+            android:id="@+id/btn_delete"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/circle_control_bg"
+            android:contentDescription="@string/action_delete"
+            android:padding="12dp"
+            android:src="@drawable/ic_shorts_delete" />
+
         <!-- The same action as a double tap in the middle of the picture, and the only
              place the current state is visible without performing it. -->
         <ImageButton

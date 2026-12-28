@@ -107,6 +107,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
         // never disagree about a value.
         preferenceManager.sharedPreferencesName = "settings"
         setPreferencesFromResource(R.xml.settings, rootKey)
+        findPreference<Preference>("open_trash")?.apply {
+            isVisible = android.os.Build.VERSION.SDK_INT >= 30
+            setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), TrashActivity::class.java))
+                true
+            }
+        }
+        findPreference<Preference>("shorts_trash")?.isVisible = android.os.Build.VERSION.SDK_INT >= 30
 
         findPreference<ListPreference>("theme_mode")?.setOnPreferenceChangeListener { _, newValue ->
             // AppCompatDelegate recreates every live activity on its own once the mode

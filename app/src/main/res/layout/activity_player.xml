@@ -7,6 +7,12 @@
     android:layout_height="match_parent"
     android:background="@color/black">
 
+    <com.seamless.player.ui.player.DismissCard
+        android:id="@+id/dismiss_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black">
+
     <androidx.media3.ui.PlayerView
         android:id="@+id/player_view"
         android:layout_width="match_parent"
@@ -268,4 +274,5 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone" />
+    </com.seamless.player.ui.player.DismissCard>
 </com.seamless.player.ui.player.PlayerGestureLayout>

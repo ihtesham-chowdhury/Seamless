@@ -47,16 +47,16 @@ object MediaInfo {
         lines += line(context, R.string.info_name, video.name)
         lines += line(
             context, R.string.info_folder,
-            video.relativePath.ifBlank { video.folderName },
+            video.relativePath.ifBlank { video.folderName }.ifBlank { "—" },
         )
         lines += line(
             context, R.string.info_resolution,
             if (video.width > 0) "${video.width} x ${video.height}" else "—",
         )
-        lines += line(context, R.string.info_duration, formatDuration(video.durationMs))
+        lines += line(context, R.string.info_duration, if (video.durationMs > 0) formatDuration(video.durationMs) else "—")
         lines += line(
             context, R.string.info_size,
-            Formatter.formatFileSize(context, video.sizeBytes),
+            if (video.sizeBytes > 0) Formatter.formatFileSize(context, video.sizeBytes) else "—",
         )
 
         // Everything below comes from the decoder rather than MediaStore, so it is only

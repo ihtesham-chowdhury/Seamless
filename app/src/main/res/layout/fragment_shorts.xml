@@ -88,16 +88,28 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:orientation="vertical"
-        android:paddingBottom="8dp">
+        android:gravity="end"
+        android:clipToPadding="false"
+        android:paddingEnd="14dp"
+        android:paddingBottom="1dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/play"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="16dp"
-            android:text="@string/shorts_play" />
+        <LinearLayout android:id="@+id/play"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:minHeight="42dp"
+            android:paddingStart="14dp" android:paddingEnd="10dp"
+            android:paddingVertical="6dp" android:gravity="center_vertical"
+            android:background="@drawable/play_capsule" android:elevation="8dp"
+            android:enabled="false" android:focusable="true" android:visibility="invisible">
+            <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                android:src="@drawable/play_triangle" android:contentDescription="@null" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp" android:text="Play" android:textStyle="bold"
+                android:textColor="?attr/colorOnPrimary" android:textSize="13sp"/>
+            <TextView android:id="@+id/video_total" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:textSize="11sp" android:textStyle="bold"
+                android:paddingHorizontal="8dp" android:paddingVertical="3dp"
+                android:textColor="?attr/colorOnPrimary" android:background="@drawable/play_badge"/>
+        </LinearLayout>
     </LinearLayout>
 
     <!--
@@ -185,6 +197,15 @@
                         android:alpha="0.7"
                         android:textAppearance="?attr/textAppearanceBodySmall" />
                 </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/search_folders"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/segment_track"
+                    android:contentDescription="@string/folder_search"
+                    android:src="@drawable/ic_search"
+                    app:tint="?attr/colorOnSurface" />
 
                 <LinearLayout
                     android:id="@+id/toolbar_actions"
@@ -279,16 +300,49 @@
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
 
-            <TextView
+            <LinearLayout
                 android:id="@+id/sources_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="4dp"
-                android:text="@string/shorts_sources_title"
-                android:textAppearance="?attr/textAppearanceTitleSmall" />
+                android:orientation="vertical"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="8dp">
+
+                <EditText
+                    android:id="@+id/query"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:hint="@string/folder_search"
+                    android:inputType="text"
+                    android:imeOptions="actionDone"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="4dp"
+                    android:background="@drawable/segment_track">
+                    <TextView
+                        android:id="@+id/all_folders"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:minHeight="42dp"
+                        android:gravity="center"
+                        android:focusable="true"
+                        android:textSize="14sp" />
+                    <TextView
+                        android:id="@+id/selected_folders"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:minHeight="42dp"
+                        android:gravity="center"
+                        android:focusable="true"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Room past the quick views for the canopy to dissolve over the first row of clips.

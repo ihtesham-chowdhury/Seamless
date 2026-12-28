@@ -12,6 +12,7 @@ class ShortsSourceAdapter(
     private val onToggled: (VideoFolder, Boolean) -> Unit,
 ) : RecyclerView.Adapter<ShortsSourceAdapter.Holder>() {
 
+    var duplicateNames = emptySet<String>()
     private var items: List<VideoFolder> = emptyList()
     private val selected = mutableSetOf<String>()
 
@@ -36,15 +37,21 @@ class ShortsSourceAdapter(
         fun bind(folder: VideoFolder) {
             val context = binding.root.context
             binding.name.text = folder.name
-            binding.subtitle.text = context.getString(
-                R.string.folder_subtitle,
-                folder.videoCount,
-                context.getString(
-                    if (folder.isMostlyPortrait) R.string.mostly_portrait
-                    else R.string.mostly_landscape
-                ),
-            )
-            binding.check.isChecked = folder.path in selected
+            binding.subtitle.text = context.resources.getQuantityString(
+                R.plurals.clip_total, folder.videoCount, folder.videoCount,
+            ) + if (folder.name in duplicateNames) " · " + folder.path else ""
+            val active = folder.path in selected
+            binding.check.isChecked = active
+            binding.root.isSelected = active
+            binding.folderIcon.apply {
+                val tint = com.google.android.material.color.MaterialColors.getColor(this,
+                    if (active) androidx.appcompat.R.attr.colorPrimary
+                    else com.google.android.material.R.attr.colorOnSurfaceVariant)
+                setColorFilter(tint)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(tint, if (active) 41 else 20)
+                )
+            }
 
             binding.root.setOnClickListener {
                 val nowChecked = folder.path !in selected

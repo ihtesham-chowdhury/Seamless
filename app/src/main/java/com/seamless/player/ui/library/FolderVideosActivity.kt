@@ -141,6 +141,7 @@ class FolderVideosActivity : AppCompatActivity() {
         wireToolbarActions()
 
         binding.list.adapter = adapter
+        binding.list.addLibraryFade(binding.root)
         searchField = SearchField(binding.searchBar) { text ->
             query = text
             showSorted()
@@ -265,9 +266,24 @@ class FolderVideosActivity : AppCompatActivity() {
             .show()
     }
 
+    private val trashMove = com.seamless.player.ui.common.TrashMove(this) { moved ->
+        if (moved) {
+            adapter.clearSelection()
+            load()
+            Toast.makeText(this, "Moved to Trash", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun promptDelete() {
         val chosen = adapter.selectedVideos()
         if (chosen.isEmpty()) return
+        if (prefs.shortsTrash) {
+            AlertDialog.Builder(this).setTitle("Move to Trash?")
+                .setMessage("Keep a recovery copy of ${chosen.size} video(s) in Seamless for 7 days. Android will ask to delete the originals.")
+                .setPositiveButton("Move to Trash") { _, _ -> trashMove.begin(chosen) }
+                .setNegativeButton(android.R.string.cancel, null).show()
+            return
+        }
         AlertDialog.Builder(this)
             .setTitle(R.string.action_delete)
             .setMessage(getString(R.string.delete_confirm, chosen.size))

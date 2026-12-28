@@ -220,7 +220,7 @@ enum class NavStyle(val pro: Boolean) {
      */
     GLASS(true),
 
-    /** A dark capsule with an accent island gliding beneath the tabs. */
+    /** Projector Beam keeps its original storage key so existing selections survive upgrades. */
     ISLAND(true),
 
     /**
@@ -266,6 +266,10 @@ class Prefs(context: Context) {
         set(value) = settings.edit { putStringSet(KEY_SHORTS_FOLDERS, value) }
 
     /** When a clip ends: move on (true) or loop it (false). */
+    // New key makes advancing the default on upgrade as well as fresh installs.
+    val shortsTrash get() = android.os.Build.VERSION.SDK_INT >= 30 &&
+        settings.getBoolean("shorts_trash", true)
+
     var shortsAutoAdvance: Boolean
         get() = settings.getBoolean(KEY_AUTO_ADVANCE, true)
         set(value) = settings.edit { putBoolean(KEY_AUTO_ADVANCE, value) }
@@ -755,25 +759,63 @@ class Prefs(context: Context) {
         get() = settings.getBoolean(KEY_SUBTITLE_ONLINE, false)
         set(value) = settings.edit { putBoolean(KEY_SUBTITLE_ONLINE, value) }
 
+    private fun getEncryptedSecret(key: String, default: String = ""): String {
+        val stored = credentials.getString(key, null) ?: return default
+        if (stored.isEmpty()) return ""
+        if (!KeystoreCryptoHelper.isEncrypted(stored)) {
+            // Transparent migration: re-save encrypted immediately
+            val encrypted = KeystoreCryptoHelper.encrypt(stored)
+            credentials.edit { putString(key, encrypted) }
+            return stored
+        }
+        val decrypted = KeystoreCryptoHelper.decrypt(stored)
+        return decrypted ?: default
+    }
+
+    private fun setEncryptedSecret(key: String, value: String) {
+        if (value.isEmpty()) {
+            credentials.edit { putString(key, "") }
+        } else {
+            val encrypted = KeystoreCryptoHelper.encrypt(value)
+            credentials.edit { putString(key, encrypted) }
+        }
+    }
+
     /** The user's own OpenSubtitles API key. Never shipped, never shared; see the provider. */
     var subtitleApiKey: String
-        get() = credentials.getString(KEY_SUBTITLE_API_KEY, "").orEmpty().trim()
-        set(value) = credentials.edit { putString(KEY_SUBTITLE_API_KEY, value.trim()) }
+        get() = getEncryptedSecret(KEY_SUBTITLE_API_KEY).trim()
+        set(value) = setEncryptedSecret(KEY_SUBTITLE_API_KEY, value.trim())
 
     /** Optional sign-in, which only raises the daily download limit. */
     var subtitleAccountName: String
-        get() = credentials.getString(KEY_SUBTITLE_ACCOUNT, "").orEmpty().trim()
-        set(value) = credentials.edit { putString(KEY_SUBTITLE_ACCOUNT, value.trim()) }
+        get() = getEncryptedSecret(KEY_SUBTITLE_ACCOUNT).trim()
+        set(value) = setEncryptedSecret(KEY_SUBTITLE_ACCOUNT, value.trim())
 
     var subtitleAccountPassword: String
-        get() = credentials.getString(KEY_SUBTITLE_PASSWORD, "").orEmpty()
-        set(value) = credentials.edit { putString(KEY_SUBTITLE_PASSWORD, value) }
+        get() = getEncryptedSecret(KEY_SUBTITLE_PASSWORD)
+        set(value) = setEncryptedSecret(KEY_SUBTITLE_PASSWORD, value)
 
     /** The provider's session token, cached so we sign in at most once a day. */
     var subtitleToken: String?
-        get() = credentials.getString(KEY_SUBTITLE_TOKEN, null)
-        set(value) = credentials.edit {
-            if (value == null) remove(KEY_SUBTITLE_TOKEN) else putString(KEY_SUBTITLE_TOKEN, value)
+        get() {
+            val stored = credentials.getString(KEY_SUBTITLE_TOKEN, null) ?: return null
+            if (stored.isEmpty()) return ""
+            if (!KeystoreCryptoHelper.isEncrypted(stored)) {
+                val encrypted = KeystoreCryptoHelper.encrypt(stored)
+                credentials.edit { putString(KEY_SUBTITLE_TOKEN, encrypted) }
+                return stored
+            }
+            return KeystoreCryptoHelper.decrypt(stored)
+        }
+        set(value) {
+            credentials.edit {
+                if (value == null) {
+                    remove(KEY_SUBTITLE_TOKEN)
+                } else {
+                    val encrypted = KeystoreCryptoHelper.encrypt(value)
+                    putString(KEY_SUBTITLE_TOKEN, encrypted)
+                }
+            }
         }
 
     /** Everything the provider needs to identify us, forgotten in one go. */
@@ -905,7 +947,7 @@ class Prefs(context: Context) {
         private const val KEY_DEFAULTS_SETTLED = "defaults_settled"
         private const val KEY_NAME_ORDER = "library_name_order"
         private const val KEY_SHORTS_FOLDERS = "shorts_folders"
-        private const val KEY_AUTO_ADVANCE = "shorts_auto_advance"
+        private const val KEY_AUTO_ADVANCE = "shorts_auto_advance_v2"
         private const val KEY_SHORTS_RESIZE = "shorts_resize_mode"
         private const val KEY_SHORTS_SOURCE = "shorts_source"
         private const val KEY_SHORTS_LAYOUT = "shorts_layout"

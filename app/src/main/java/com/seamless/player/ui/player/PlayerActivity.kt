@@ -1,24 +1,18 @@
 package com.seamless.player.ui.player
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Rect
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
-import androidx.core.content.getSystemService
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -42,7 +36,6 @@ import com.seamless.player.data.Video
 import com.seamless.player.databinding.ActivityPlayerBinding
 import com.seamless.player.ui.common.ControlStyle
 import com.seamless.player.ui.common.LevelHudView
-import com.seamless.player.ui.common.MediaInfo
 import com.seamless.player.ui.common.ResizeModes
 import com.seamless.player.ui.common.Tips
 import com.seamless.player.ui.common.VideoShare
@@ -573,7 +566,7 @@ class PlayerActivity : AppCompatActivity(), PlayerGestureLayout.Listener, Player
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
-        if (playbackState == Player.STATE_ENDED) advanceOrFinish()
+        if (!binding.root.closing && playbackState == Player.STATE_ENDED) advanceOrFinish()
     }
 
     /** Where the CC button appears from, and where a remembered subtitle choice is applied. */
@@ -644,29 +637,22 @@ class PlayerActivity : AppCompatActivity(), PlayerGestureLayout.Listener, Player
     private fun showInfo() {
         val video = current ?: externalVideoStandIn() ?: return
         val exo = player
-        val details = MediaInfo.details(
-            context = this,
-            video = video,
-            format = exo?.videoFormat,
-            audio = exo?.let { describeSelected(SubtitleTracks.audioOptions(it)) },
-            subtitles = exo?.let { describeSelected(SubtitleTracks.textOptions(it)) },
-        )
-        AlertDialog.Builder(this)
-            .setTitle(R.string.info_title)
-            .setMessage(details)
-            // Worth having: the useful half of this dialog is codec strings and a path,
-            // which are exactly the things you want to paste somewhere rather than retype.
-            .setNeutralButton(R.string.action_copy) { _, _ ->
-                getSystemService<ClipboardManager>()
-                    ?.setPrimaryClip(ClipData.newPlainText(getString(R.string.info_title), details))
-                // Android 13 and newer show their own copy confirmation; saying it twice
-                // would just cover the one the system already put on screen.
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    Toast.makeText(this, R.string.info_copied, Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
+        val audio = exo?.let { describeSelected(SubtitleTracks.audioOptions(it)) }
+        val subtitles = exo?.let { describeSelected(SubtitleTracks.textOptions(it)) }
+        val format = exo?.videoFormat
+        val sheet = VideoInfoSheet(this, format, audio, subtitles)
+        val dialog = sheet.show(video)
+        if (current == null && video.uri.scheme == "content") {
+            val resolver = applicationContext.contentResolver
+            Background.run(
+                work = { VideoInfoSheet.resolve(resolver, video) },
+                then = { resolved ->
+                    if (dialog.isShowing && !isDestroyed && !isFinishing &&
+                        player === exo && intent.data == resolved.uri
+                    ) sheet.bind(resolved)
+                },
+            )
+        }
     }
 
     /**
@@ -1004,6 +990,7 @@ class PlayerActivity : AppCompatActivity(), PlayerGestureLayout.Listener, Player
 
     override fun onPause() {
         super.onPause()
+        if (!isFinishing) binding.root.resetTransform()
         savePosition()
         player?.pause()
     }

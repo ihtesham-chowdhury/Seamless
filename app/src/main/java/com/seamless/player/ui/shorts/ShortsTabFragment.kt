@@ -15,6 +15,8 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -106,6 +108,8 @@ class ShortsTabFragment : Fragment() {
      * top of a thousand of them.
      */
     private var appliedLayout: ShortsLayout? = null
+    private var folders = emptyList<VideoFolder>()
+    private var onlySelected = false
     private var showingFolders = false
 
     override fun onCreateView(
@@ -117,6 +121,8 @@ class ShortsTabFragment : Fragment() {
         val b = FragmentShortsBinding.inflate(inflater, container, false)
         binding = b
 
+        showingFolders = false
+        appliedLayout = null
         b.play.setOnClickListener { openFeed() }
         b.btnShuffleAll.setOnClickListener { openFeed() }
         b.btnViewOptions.setOnClickListener { showViewOptions() }
@@ -151,7 +157,7 @@ class ShortsTabFragment : Fragment() {
         // folder mode's button has to sit clear of it. Applied once, from the mode this
         // fragment was built in — changing the mode in Settings and coming back builds a
         // new one.
-        if (wholeDevice) b.list.applyFloatingNavInset() else b.footer.applyFloatingNavInset()
+        if (wholeDevice) b.list.applyFloatingNavInset() else setupFolders(b)
         dressTopPanel(b)
         return b.root
     }
@@ -339,6 +345,7 @@ class ShortsTabFragment : Fragment() {
      */
     private fun applySourceMode() {
         val b = binding ?: return
+        b.searchFolders.isVisible = !wholeDevice
         b.sourcesHeader.visibility = if (wholeDevice) View.GONE else View.VISIBLE
         b.footer.visibility = if (wholeDevice) View.GONE else View.VISIBLE
         b.toolbarActions.visibility = if (wholeDevice) View.VISIBLE else View.GONE
@@ -462,10 +469,11 @@ class ShortsTabFragment : Fragment() {
                 val current = binding ?: return@run
                 current.loading.visibility = View.GONE
                 allVideos = videos
-                folderAdapter.submit(
-                    MediaLibrary.sortFolders(folders, prefs.sortFor(Prefs.SCOPE_LIBRARY)),
-                    prefs.shortsFolders,
-                )
+                if (!wholeDevice) {
+                    this.folders = MediaLibrary.sortFolders(folders, prefs.sortFor(Prefs.SCOPE_LIBRARY))
+                    folderAdapter.duplicateNames = folders.groupingBy { it.name }.eachCount()
+                        .filterValues { it > 1 }.keys
+                }
                 showClips()
                 updateCount()
             },
@@ -549,12 +557,89 @@ class ShortsTabFragment : Fragment() {
         else -> ShortsFilter.ALL
     }
 
-    /** Folder mode: the count under the title, and whether there is anything to play. */
+    /** Keep the last folder above the entire footer, including the navigation capsule. */
+    private fun setupFolders(b: FragmentShortsBinding) {
+        b.footer.applyFloatingNavInset()
+        val base = b.list.paddingBottom
+        val gap = (8 * resources.displayMetrics.density).roundToInt()
+        // Includes both the system inset and the capsule reserve. Never add these twice.
+        b.footer.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            val padding = base + bottom - top + gap
+            if (b.list.paddingBottom != padding) b.list.updatePadding(bottom = padding)
+        }
+        val compact = resources.configuration.screenHeightDp < 480
+        b.title.textSize = if (compact) 20f else 30f
+        b.title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        b.count.setText(R.string.shorts_sources_title)
+        b.count.isVisible = !compact
+        b.header.setPaddingRelative(2 * gap, if (compact) 0 else gap, 2 * gap, 0)
+        b.allFolders.setOnClickListener { onlySelected = false; filterFolders(true) }
+        b.selectedFolders.setOnClickListener { onlySelected = true; filterFolders(true) }
+        b.searchFolders.setOnClickListener {
+            b.query.isVisible = !b.query.isVisible
+            val ime = androidx.core.view.WindowCompat.getInsetsController(requireActivity().window, b.query)
+            if (b.query.isVisible) {
+                b.query.requestFocus()
+                ime.show(WindowInsetsCompat.Type.ime())
+            } else {
+                ime.hide(WindowInsetsCompat.Type.ime())
+                b.query.text.clear()
+            }
+        }
+        b.query.doAfterTextChanged { filterFolders(true) }
+        filterFolders(false)
+    }
+
+    private fun filterFolders(reset: Boolean) {
+        val b = binding ?: return
+        val selected = prefs.shortsFolders
+        val query = b.query.text.toString().trim()
+        val visible = folders.filter {
+            (!onlySelected || it.path in selected) &&
+                (it.name.contains(query, true) || it.path.contains(query, true))
+        }
+        folderAdapter.submit(visible, selected)
+        if (reset) b.list.scrollToPosition(0)
+        b.allFolders.text = getString(R.string.folder_all_count, folders.size)
+        b.selectedFolders.text = getString(R.string.folder_selected_count, folders.count { it.path in selected })
+        listOf(b.allFolders, b.selectedFolders).forEach { tab ->
+            val active = (tab === b.selectedFolders) == onlySelected
+            tab.isSelected = active
+            tab.alpha = if (active) 1f else 0.72f
+            tab.setBackgroundResource(if (active) R.drawable.segment_on else 0)
+            tab.typeface = if (active) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+        }
+        b.empty.isVisible = !b.loading.isVisible && visible.isEmpty()
+        b.emptyTitle.setText(if (onlySelected && query.isEmpty()) R.string.folder_select_hint else R.string.folder_no_matches)
+        b.emptyBody.isVisible = false
+    }
+
     private fun updateCount() {
         val b = binding ?: return
+        if (wholeDevice) return
+        filterFolders(false)
         val total = ShortsQuery.resolve(allVideos, prefs).size
-        b.play.isEnabled = total > 0
-        if (!wholeDevice) b.count.text = getString(R.string.shorts_video_count, total)
+        val show = total > 0
+        b.videoTotal.text = total.toString()
+        b.play.contentDescription = getString(R.string.shorts_play) + ", " +
+            resources.getQuantityString(R.plurals.clip_total, total, total)
+        if (b.play.isEnabled == show) return
+        b.play.isEnabled = show
+        b.play.animate().cancel()
+        val offset = 8f * resources.displayMetrics.density
+        if (show) {
+            b.play.visibility = View.VISIBLE
+            b.play.alpha = 0f
+            b.play.translationY = offset
+            b.play.scaleX = .96f
+            b.play.scaleY = .96f
+        }
+        val scale = if (show) 1f else .96f
+        b.play.animate().alpha(if (show) 1f else 0f).translationY(if (show) 0f else offset)
+            .scaleX(scale).scaleY(scale).setDuration(if (show) 290L else 155L)
+            .setInterpolator(if (show) android.view.animation.OvershootInterpolator(1.15f)
+                else android.view.animation.DecelerateInterpolator())
+            .withEndAction { if (!b.play.isEnabled) b.play.visibility = View.INVISIBLE }.start()
     }
 
     override fun onDestroyView() {

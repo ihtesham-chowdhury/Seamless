@@ -21,6 +21,9 @@ class SeamlessApp : Application() {
         // A new install's starting point has to exist before anything reads a setting, the
         // theme just below included.
         prefs.settleDefaults(::neverUpdated)
+        com.seamless.player.util.Background.run(
+            work = { com.seamless.player.data.TrashStore.list(this) }, then = {}
+        )
         // Must happen before any Activity is created, so the very first frame is already
         // in the right mode instead of flashing light-then-dark.
         ThemeManager.applyNightMode(prefs.themeMode)

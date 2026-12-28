@@ -1,5 +1,9 @@
 package com.seamless.player.ui.shorts
 
+import android.provider.MediaStore
+import android.os.Build
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -128,6 +132,17 @@ class ShortsActivity : AppCompatActivity(), ShortsAdapter.Host {
 
     private fun wireButtons() {
         onBackPressedDispatcher.addCallback(this, lockedBack)
+        binding.btnDelete.setOnClickListener { requestRemoval() }
+        // Keep the full hit targets even on compact phones with the captions button visible.
+        binding.actions.addOnLayoutChangeListener { row, _, _, _, _, _, _, _, _ ->
+            val params = row.layoutParams as android.widget.FrameLayout.LayoutParams
+            val compact = row.measuredWidth + binding.btnClose.width + 16 * resources.displayMetrics.density > binding.root.width
+            val margin = ((if (compact) 76 else 24) * resources.displayMetrics.density).toInt()
+            if (params.topMargin != margin) {
+                params.topMargin = margin
+                row.layoutParams = params
+            }
+        }
         binding.btnClose.setOnClickListener { finish() }
 
         binding.btnResize.setOnClickListener {
@@ -258,13 +273,93 @@ class ShortsActivity : AppCompatActivity(), ShortsAdapter.Host {
             .build()
     }
 
-    private fun buildFeed() {
+    private var removing: Video? = null
+    private var resumeAfterCancel = false
+    private val consent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val clip = removing ?: return@registerForActivityResult
+        when {
+            result.resultCode != RESULT_OK -> finishRemoval(clip, false)
+            Build.VERSION.SDK_INT >= 30 -> finishRemoval(clip, true)
+            else -> deleteLegacy(clip, false)
+        }
+    }
+
+    private val trashMove = com.seamless.player.ui.common.TrashMove(this) { success ->
+        removing?.let { finishRemoval(it, success) }
+    }
+
+    private fun requestRemoval() {
+        if (removing != null || binding.lockOverlay.isLocked ||
+            binding.pager.scrollState != ViewPager2.SCROLL_STATE_IDLE) return
+        val clip = videos.getOrNull(binding.pager.currentItem) ?: return
+        removing = clip
+        resumeAfterCancel = feedAdapter?.focusedPlayer()?.playWhenReady == true
+        playerPool?.pauseAll()
+        binding.pager.isUserInputEnabled = false
+        val trash = prefs.shortsTrash
+        showRemovalSheet(clip, trash) { confirmed ->
+            when {
+                !confirmed -> finishRemoval(clip, false)
+                trash -> trashMove.begin(listOf(clip))
+                Build.VERSION.SDK_INT < 30 -> deleteLegacy(clip, true)
+                else -> try {
+                    val request = MediaStore.createDeleteRequest(contentResolver, listOf(clip.uri))
+                    consent.launch(IntentSenderRequest.Builder(request.intentSender).build())
+                } catch (_: Exception) {
+                    finishRemoval(clip, false, true)
+                }
+            }
+        }
+    }
+
+    private fun deleteLegacy(clip: Video, allowConsent: Boolean) {
+        Background.run(
+            work = { runCatching { contentResolver.delete(clip.uri, null, null) } },
+            then = { result ->
+                if (isDestroyed || isFinishing) return@run
+                val error = result.exceptionOrNull()
+                if (allowConsent && error is android.app.RecoverableSecurityException) {
+                    try {
+                        consent.launch(IntentSenderRequest.Builder(error.userAction.actionIntent.intentSender).build())
+                    } catch (_: Exception) {
+                        finishRemoval(clip, false, true)
+                    }
+                } else {
+                    val ok = (result.getOrNull() ?: 0) > 0
+                    finishRemoval(clip, ok, !ok)
+                }
+            }
+        )
+    }
+
+    private fun finishRemoval(clip: Video, success: Boolean, failed: Boolean = false) {
+        if (isFinishing || isDestroyed || removing != clip) return
+        removing = null
+        binding.pager.isUserInputEnabled = true
+        goImmersive()
+        if (!success) {
+            if (failed) android.widget.Toast.makeText(this, R.string.shorts_remove_failed, android.widget.Toast.LENGTH_SHORT).show()
+            if (resumeAfterCancel) feedAdapter?.focusedPlayer()?.let { playExclusively(it) }
+            revealOverlay()
+            return
+        }
+        hideOverlay.run()
+        val index = videos.indexOf(clip)
+        feedAdapter?.releaseAll()
+        binding.pager.adapter = null
+        preloadManager?.reset()
+        preloadWindow.clear()
+        videos = videos.filterNot { it.uri == clip.uri }
+        if (videos.isEmpty()) finish() else buildFeed(index.coerceIn(videos.indices))
+    }
+
+    private fun buildFeed(start: Int = 0) {
         mediaItems = videos.map { mediaItemFor(it) }
         feedAdapter = ShortsAdapter(videos, this).also { binding.pager.adapter = it }
-        updatePreloadWindow(0)
-        feedAdapter?.focusedPosition = 0
-        // The page-change callback does not fire for the page the feed opens on.
-        videos.firstOrNull()?.let { applyFavouriteIcon(prefs.isFavourite(it.id)) }
+        binding.pager.setCurrentItem(start, false)
+        updatePreloadWindow(start)
+        feedAdapter?.focusedPosition = start
+        videos.getOrNull(start)?.let { applyFavouriteIcon(prefs.isFavourite(it.id)) }
         Log.d("ShortsActivity", "feed ready with ${videos.size} videos")
     }
 
@@ -482,7 +577,7 @@ class ShortsActivity : AppCompatActivity(), ShortsAdapter.Host {
     }
 
     override fun playExclusively(player: ExoPlayer) {
-        playerPool?.playExclusively(player)
+        if (removing == null) playerPool?.playExclusively(player)
     }
 
     override fun mediaItemAt(index: Int): MediaItem = mediaItems[index]
@@ -500,6 +595,7 @@ class ShortsActivity : AppCompatActivity(), ShortsAdapter.Host {
         ResizeModes.toImageScale(prefs.shortsResizeMode)
 
     override fun onVideoEnded(index: Int) {
+        if (removing != null || index != binding.pager.currentItem || isFinishing || isDestroyed) return
         if (index < videos.lastIndex) {
             binding.pager.setCurrentItem(index + 1, true)
         } else {
@@ -511,7 +607,7 @@ class ShortsActivity : AppCompatActivity(), ShortsAdapter.Host {
     override fun onVideoFailed(index: Int, video: Video, error: PlaybackException) {
         Log.e("ShortsActivity", "skipping ${video.name}: ${error.errorCodeName}", error)
         binding.pager.postDelayed({
-            if (!isFinishing && !binding.lockOverlay.isLocked) onVideoEnded(index)
+            if (!isFinishing && videos.getOrNull(index) == video && !binding.lockOverlay.isLocked) onVideoEnded(index)
         }, ERROR_SKIP_DELAY_MS)
     }
 

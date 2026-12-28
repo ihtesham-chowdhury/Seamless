@@ -1,0 +1,1 @@
+Restore videos from Trash for seven days on Android 11 and newer. Shuffle selected folders with the floating Play button, try Projector Beam in the swipeable navigation picker, and copy video details. Smoother swipe-down dismissal, improved Library scrolling and fixes for clipped navigation labels.

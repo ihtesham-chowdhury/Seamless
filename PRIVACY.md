@@ -2,7 +2,7 @@
 
 **Seamless** (`com.seamless.player`)
 
-_Last updated: 8 September 2026_
+_Updated for Seamless 0.4.3_
 
 ---
 
@@ -56,12 +56,13 @@ kind.
 
 ## Why this is verifiable rather than a promise
 
-The app declares four permissions:
+Seamless uses these permissions
 
 - `READ_MEDIA_VIDEO` on Android 13 and newer — to list and play your videos
 - `READ_EXTERNAL_STORAGE` on Android 12 and older — the same thing, older name
 - `MODIFY_AUDIO_SETTINGS` — to attach the audio effect used for volume above 100%
 - `INTERNET` — for the subtitle lookup above, and nothing else
+- `RECEIVE_BOOT_COMPLETED` — to keep the local Trash cleanup job scheduled across restarts
 
 `MODIFY_AUDIO_SETTINGS` is a *normal* permission: granted at install, no prompt, and it gives
 access to no data whatsoever. In particular it is **not** `RECORD_AUDIO`, which would allow
@@ -126,9 +127,23 @@ pick, and the app cannot widen it. See [docs/SUBTITLES.md](docs/SUBTITLES.md).
 
 ## Changing your files
 
-Seamless can rename, move and delete videos when you ask it to. Android requires your
-explicit confirmation for each such operation through a system dialog the app cannot
-bypass. Deleting a video is permanent.
+Seamless can rename, move and delete videos when you ask it to. Android may also ask
+you to confirm changes to files created by another app.
+
+On Android 11 and newer, **Settings → Use Trash** controls deletion in Shorts and
+the Library. When enabled, Seamless saves a local recovery copy with its filename,
+folder, type, size and deletion time before requesting removal of the original.
+The copies stay in private app storage and are excluded from backup. You need enough
+free space to hold the copy while the original is still present.
+
+Open **Settings → Trash** to restore videos within seven days or delete them sooner.
+Expired copies are removed on the next scheduled cleanup, app launch or Trash refresh.
+Android can delay background jobs. Clearing app data or uninstalling Seamless also
+removes all recovery copies. With Trash disabled, or on Android 10, deletion is permanent.
+Switching Trash off leaves existing copies available until expiry.
+
+**Check device trash** lists accessible trashed videos from Android, which may include
+videos removed by other apps. Emptying Seamless Trash does not clear device trash.
 
 ## Folder locking
 

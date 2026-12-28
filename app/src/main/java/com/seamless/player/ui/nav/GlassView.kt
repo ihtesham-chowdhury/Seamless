@@ -64,7 +64,7 @@ class GlassView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
 
-    enum class Corners { CAPSULE, CANOPY }
+    enum class Corners { CAPSULE, CANOPY, HEADER }
 
     var source: BackdropFrame? = null
 
@@ -89,7 +89,7 @@ class GlassView @JvmOverloads constructor(
             if (abs(field - clamped) < STRENGTH_STEP && clamped != 0f && clamped != 1f) return
             if (field == clamped) return
             field = clamped
-            if (corners == Corners.CANOPY) invalidate()
+            if (corners != Corners.CAPSULE) invalidate()
         }
 
     private val density = resources.displayMetrics.density
@@ -106,7 +106,6 @@ class GlassView @JvmOverloads constructor(
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val hairline = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val shape = RectF()
-    private val island = ContextCompat.getDrawable(context, R.drawable.glass_nav_bg)
 
     private var windowColour = Color.BLACK
     private var veilTop = 0
@@ -198,7 +197,7 @@ class GlassView @JvmOverloads constructor(
     /** Chooses and installs the render effect for the current shape and style. */
     private fun applyEffect() {
         val canopy = corners == Corners.CANOPY
-        blurring = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (canopy || look != NavStyle.ISLAND)
+        blurring = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         if (!blurring) {
             blurNode.setRenderEffect(null)
@@ -212,7 +211,7 @@ class GlassView @JvmOverloads constructor(
     /** Blur, then a touch more saturation — glass that greys everything out reads as fog. */
     @RequiresApi(Build.VERSION_CODES.S)
     private fun capsuleEffect(style: NavStyle): RenderEffect {
-        val radius = density * if (style == NavStyle.LIQUID) 14f else 24f
+        val radius = density * when { corners == Corners.HEADER -> 22f; style == NavStyle.LIQUID -> 14f; else -> 24f }
         // The recording reaches past the shape by more than the blur's reach, so the edges are
         // blurred from what really lies beyond them instead of from smeared edge pixels.
         blurPad = (radius * 1.5f).roundToInt()
@@ -305,15 +304,19 @@ class GlassView @JvmOverloads constructor(
         val h = height
         if (w == 0 || h == 0) return
 
-        if (corners == Corners.CANOPY) {
-            drawCanopy(canvas, w, h)
+        if (corners == Corners.HEADER) {
+            if (blurring) {
+                canvas.drawColor(0xFFF6F6F8.toInt())
+                drawBackdrop(canvas, w, h)
+            }
+            canvas.drawColor(if (blurring) 0xC7F6F6F8.toInt() else 0xEBF6F6F8.toInt())
+            hairline.color = ColorUtils.setAlphaComponent(Color.BLACK, (20 * strength).roundToInt())
+            hairline.strokeWidth = density
+            canvas.drawLine(0f, h - density / 2, w.toFloat(), h - density / 2, hairline)
             return
         }
-
-        // The navigation capsule keeps the drawable it has always had, gradients and all.
-        if (look == NavStyle.ISLAND) {
-            island?.setBounds(0, 0, w, h)
-            island?.draw(canvas)
+        if (corners == Corners.CANOPY) {
+            drawCanopy(canvas, w, h)
             return
         }
 

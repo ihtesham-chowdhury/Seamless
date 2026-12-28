@@ -107,11 +107,26 @@
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/pref_switch"
             android:defaultValue="true"
-            android:key="shorts_auto_advance"
+            android:key="shorts_auto_advance_v2"
             android:icon="@drawable/ic_pref_autoplay"
             android:layout="@layout/pref_row_middle"
             android:summary="@string/settings_autoadvance_summary"
             android:title="@string/settings_autoadvance_title" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/pref_switch"
+            android:defaultValue="true"
+            android:key="shorts_trash"
+            android:icon="@drawable/ic_shorts_delete"
+            android:layout="@layout/pref_row_middle"
+            android:summary="@string/shorts_trash_summary"
+            android:title="@string/shorts_trash_title" />
+
+        <Preference android:key="open_trash"
+            android:icon="@drawable/ic_shorts_delete"
+            android:layout="@layout/pref_row_middle"
+            android:title="Trash"
+            android:summary="Restore or permanently remove videos" />
 
         <ListPreference
             android:defaultValue="FIT"

@@ -106,6 +106,7 @@ class FoldersFragment : Fragment() {
         // Two sections in one list: the folders, then any videos the query turned up.
         b.list.adapter = ConcatAdapter(adapter, results)
         b.list.applyFloatingNavInset()
+        b.list.addLibraryFade(b.root)
         b.grant.setOnClickListener { requestPermission.launch(MainActivity.videoPermission) }
 
         b.btnSearch.setOnClickListener { searchField?.toggle() }

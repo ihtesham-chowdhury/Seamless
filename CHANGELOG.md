@@ -9,40 +9,25 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.3] — 2026-12-28
+
 ### Added
-- **Seamless Pro: four timelines and two navigation bars, unlocked once.** The app stays
-  free and has no advertising in it. What is paid for is decoration and nothing else: the
-  *Neumorphic Blue*, *Red Hairline*, *Immersive Yellow* and *Film strip* timelines, and the
-  frosted glass and accent island navigation bars. The waveform and thread timelines and
-  liquid glass stay free, as does every other thing the app does — playback, the feed,
-  subtitles, locking, backup, all of it. One payment through Google Play, no subscription.
-- **Both styles are now chosen from previews rather than from a list of names.** Each row in
-  the timeline picker is a real bar drawing a real position, and each row in the navigation
-  picker is a real capsule over a wall it can blur, because two of those three styles are
-  views *of* something and a flat picture of them is a picture of a grey pill. The paid ones
-  are shown the same as the rest with a small mark: what is being sold is a look, and the
-  only honest way to sell a look is to show it.
+- **Trash** on Android 11 and newer. Restore deleted Library videos and Shorts from
+  Settings within seven days, delete individual items permanently, or empty Trash.
+  Recovery copies use private local storage and are lost if you uninstall or clear app data.
+- **Projector Beam** navigation and a swipeable style picker with interactive previews.
+- **Video info** with expandable technical details and a copy action.
+- Separate FOSS and Play builds. The FOSS APK includes all styles without Google Play Billing.
 
 ### Changed
-- **The timeline draws in the theme's ink when it is not over a film.** Its neutral parts — the
-  played stroke, the rail, the buffered edge, the timestamps — were white, which is right over a
-  picture and a ghost on a Settings card in light mode: the waveform was barely there and the
-  thread looked switched off. The bar now knows what it is standing on, and on a surface it takes
-  graphite in light and white in dark from colours authored per theme rather than the same white
-  at a lower opacity. The styles that carry their own identity keep it in both: blue stays blue,
-  red stays red, amber stays amber, and the film strip stays dark, one shade less harsh on paper.
-- **The style pickers are quieter and the specimens are bigger.** One card, one stage, no glow:
-  the timeline gets half again the height it has in the player so the thread's hill and the film's
-  sprockets can be seen, the navigation preview's backdrop is neutral and identical in all three
-  rows so the comparison is between capsules rather than between backgrounds, and the tabs in each
-  preview still work — tapping one shows that style's own motion, which is the part no still
-  picture can sell. Paid rows are drawn in full, never dimmed, and marked with a small badge that
-  disappears once there is nothing left to buy.
+- A floating Play button shows the selected video count and shuffles the chosen folders.
+- The Library uses a frosted header in light mode and a soft fade in dark mode.
+- Auto-advance is enabled again on upgrade. Switch it off in Settings to loop a Short.
 
-- **The F-Droid build has none of it.** Google's billing library is closed source, so the
-  project now builds in two flavours: *play*, which contains it, and *foss*, which does not
-  and has every style unlocked — there is no way to pay there and no reason to withhold
-  decoration from the people who chose the build with no Google code in it.
+### Fixed
+- Smoother swipe-down dismissal from the Library and external file managers.
+- The last folder scrolls clear of the controls, and selected navigation labels have room
+  for their full text.
 
 ## [0.3.0] — 2026-09-15
 
@@ -601,7 +586,8 @@ First release. Everything below is new.
 - A watchdog catches the silent case where a clip decodes but never renders a frame
 - Decoder fallback enabled, so a decoder that refuses a clip is not the end of it
 
-[Unreleased]: https://github.com/ihtesham-chowdhury/Seamless/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ihtesham-chowdhury/Seamless/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/ihtesham-chowdhury/Seamless/releases/tag/v0.4.3
 [0.3.0]: https://github.com/ihtesham-chowdhury/Seamless/releases/tag/v0.3.0
 [0.2.4]: https://github.com/ihtesham-chowdhury/Seamless/releases/tag/v0.2.4
 [0.2.3]: https://github.com/ihtesham-chowdhury/Seamless/releases/tag/v0.2.3

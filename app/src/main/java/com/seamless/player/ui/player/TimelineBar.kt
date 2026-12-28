@@ -193,9 +193,11 @@ class TimelineBar @JvmOverloads constructor(
      * goes false with them, so this is never a background animation burning frames behind a
      * video. The other styles never post it at all.
      */
+    var staticPreview = false
+
     private val drift = object : Runnable {
         override fun run() {
-            if (!isShown || style != SeekBarStyle.WAVE) return
+            if (staticPreview || !isShown || style != SeekBarStyle.WAVE) return
             phase += PHASE_STEP
             invalidate()
             postOnAnimationDelayed(this, FRAME_MS)

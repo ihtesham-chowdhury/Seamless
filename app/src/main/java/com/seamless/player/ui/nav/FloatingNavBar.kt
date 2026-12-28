@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
  * folds back to a circle round its icon and fades, while the new one fades in and opens to show
  * its name, and the icons between make room as it does.
  *
- * [NavStyle.ISLAND] is the dark capsule with an accent island gliding beneath the tabs.
+ * [NavStyle.ISLAND] retains the legacy preference ID for Projector Beam.
  *
  * [NavStyle.LIQUID] is liquid glass: a clear capsule with a drop of glass under the selected tab.
  * Touch the capsule and the drop lifts and swells; drag and it follows the finger; let go and it
@@ -60,7 +60,7 @@ class FloatingNavBar @JvmOverloads constructor(
             field = value
             glass.source = value
             value?.onBackdropChanged = { glass.invalidate() }
-            value?.capturing = look != NavStyle.ISLAND
+            value?.capturing = true
         }
 
     private val density = resources.displayMetrics.density
@@ -80,8 +80,12 @@ class FloatingNavBar @JvmOverloads constructor(
     /** The capsule's visible bounds inside this view. The frosted capsule is narrower, centred. */
     private val capsule = RectF()
 
-    private val edgeLeft = Spring(GLIDE, 1f, PX_REST, PX_SPEED)
-    private val edgeRight = Spring(GLIDE, 1f, PX_REST, PX_SPEED)
+    // Cinema Pan k=205, c=19. Spring takes period and damping ratio.
+    private val beam = ProjectorBeamDrawable(density)
+    private val emitter = Spring(.439f, .664f, PX_REST, PX_SPEED)
+    private var bloom = 0f
+    private var beamTime = 0f
+    private var landing = false
     private val dropCentre = Spring(DROP_RESPONSE, DROP_DAMPING, PX_REST, PX_SPEED)
     private val lift = Spring(LIFT_RESPONSE, LIFT_DAMPING, UNIT_REST, UNIT_SPEED)
 
@@ -136,7 +140,7 @@ class FloatingNavBar @JvmOverloads constructor(
             Configuration.UI_MODE_NIGHT_YES
         resolveInk(night)
         glass.configure(style, night)
-        backdrop?.capturing = style != NavStyle.ISLAND
+        backdrop?.capturing = true
 
         val labelSize = when (style) {
             NavStyle.ISLAND -> 11f
@@ -161,11 +165,10 @@ class FloatingNavBar @JvmOverloads constructor(
         when (style) {
             NavStyle.ISLAND -> {
                 indicator.visibility = View.VISIBLE
-                indicator.background = ContextCompat.getDrawable(context, R.drawable.nav_island_bg)
-                indicator.elevation = dp(3f)
+                beam.configure(ContextCompat.getColor(context, R.color.nav_accent), night)
+                indicator.background = beam
+                indicator.elevation = 0f
                 indicator.translationZ = 0f
-                indicator.outlineAmbientShadowColor = 0x33000000
-                indicator.outlineSpotShadowColor = selectionColour
             }
             NavStyle.LIQUID -> {
                 indicator.visibility = View.VISIBLE
@@ -278,14 +281,10 @@ class FloatingNavBar @JvmOverloads constructor(
         val moving = animate && isAttachedToWindow
         when (look) {
             NavStyle.ISLAND -> {
-                val left = slotLeft(selected) + dp(ISLAND_INSET_H)
-                val right = slotLeft(selected) + slotWidth() - dp(ISLAND_INSET_H)
-                edgeLeft.target = left
-                edgeRight.target = right
-                if (!moving) {
-                    edgeLeft.snap(left)
-                    edgeRight.snap(right)
-                }
+                emitter.target = slotCentre(selected)
+                bloom = 0f
+                landing = moving && !emitter.atRest && android.animation.ValueAnimator.areAnimatorsEnabled()
+                if (!landing) emitter.snap(emitter.target)
             }
             NavStyle.LIQUID -> {
                 dropCentre.target = slotCentre(selected)
@@ -329,8 +328,15 @@ class FloatingNavBar @JvmOverloads constructor(
         var moving = false
         when (look) {
             NavStyle.ISLAND -> {
-                moving = edgeLeft.step(dt) or moving
-                moving = edgeRight.step(dt) or moving
+                moving = emitter.step(dt)
+                beamTime = (beamTime + dt) % 100f
+                if (landing && abs(emitter.target - emitter.value) < slotWidth() * .045f &&
+                    abs(emitter.velocity) < slotWidth() * 1.2f) {
+                    landing = false
+                    bloom = 1f
+                }
+                bloom = (bloom - dt / .32f).coerceAtLeast(0f)
+                moving = moving || bloom > 0f
             }
             NavStyle.LIQUID -> {
                 moving = dropCentre.step(dt) or moving
@@ -364,25 +370,22 @@ class FloatingNavBar @JvmOverloads constructor(
         if (!laidOut || tabs.isEmpty()) return
         glass.layout(capsule.left.roundToInt(), 0, capsule.right.roundToInt(), height)
         when (look) {
-            NavStyle.ISLAND -> frameIsland()
+            NavStyle.ISLAND -> frameBeam()
             NavStyle.GLASS -> frameGlass()
             NavStyle.LIQUID -> frameLiquid()
         }
     }
 
-    private fun frameIsland() {
+    private fun frameBeam() {
         val h = height.toFloat()
-        val left = edgeLeft.value
-        val right = edgeRight.value
-        val inset = dp(ISLAND_INSET_V)
-        indicator.place(left, inset, right - left, h - 2 * inset)
-        indicator.invalidateOutline()
-        val slot = slotWidth()
+        val slot = slotWidth().coerceAtLeast(1f)
+        indicator.place(0f, 0f, width.toFloat(), h)
+        beam.update(emitter.value, slot, emitter.velocity, bloom, beamTime)
         tabs.forEachIndexed { i, tab ->
             tab.place(slotLeft(i), 0f, slot, h)
-            // The island recolours each icon as it passes under it, rather than all at once.
-            val cover = coverage(left, right, slotCentre(i), tab.iconSize.toFloat())
-            tab.ink(ColorUtils.blendARGB(inkMuted, inkOnSelection, cover))
+            val focus = (1f - abs(emitter.value - slotCentre(i)) / slot).coerceIn(0f, 1f)
+            tab.ink(ColorUtils.blendARGB(inkMuted, inkAccent, focus))
+            tab.iconScale = 1f + .065f * focus
         }
     }
 
@@ -440,13 +443,6 @@ class FloatingNavBar @JvmOverloads constructor(
             val eased = near * near * (3f - 2f * near)
             tab.ink(ColorUtils.blendARGB(inkPlain, inkAccent, eased))
         }
-    }
-
-    /** How much of an icon of [size] centred on [centre] lies between [left] and [right], 0..1. */
-    private fun coverage(left: Float, right: Float, centre: Float, size: Float): Float {
-        val half = size / 2f
-        val overlap = min(right, centre + half) - max(left, centre - half)
-        return (overlap / size).coerceIn(0f, 1f)
     }
 
     // ---- touch ----
@@ -522,8 +518,6 @@ class FloatingNavBar @JvmOverloads constructor(
     private companion object {
         const val ISLAND_HEIGHT = 70f
         const val ISLAND_PAD = 2f
-        const val ISLAND_INSET_H = 4f
-        const val ISLAND_INSET_V = 6f
 
         const val GLASS_HEIGHT = 64f
         const val GLASS_INSET = 6f
@@ -535,8 +529,6 @@ class FloatingNavBar @JvmOverloads constructor(
         const val LIQUID_INSET_H = 3f
         const val LIQUID_INSET_V = 5f
 
-        /** The island's glide: most of the way in about a third of a second, settled by half. */
-        const val GLIDE = 0.48f
 
         const val FADE_IN = 0.26f
         const val GROW = 0.46f

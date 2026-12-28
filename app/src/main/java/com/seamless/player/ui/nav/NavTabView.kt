@@ -95,7 +95,18 @@ class NavTabView @JvmOverloads constructor(
         val iconSpec = MeasureSpec.makeMeasureSpec(iconSize, MeasureSpec.EXACTLY)
         icon.measure(iconSpec, iconSpec)
         val loose = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-        label.measure(loose, loose)
+        // Reserve both weights before starting motion. TextView can otherwise retain
+        // its previous StaticLayout when only the selected typeface changes.
+        val metrics = android.text.TextPaint(label.paint)
+        val text = label.transformationMethod?.getTransformation(label.text, label) ?: label.text
+        metrics.typeface = regular
+        val normal = android.text.Layout.getDesiredWidth(text, metrics)
+        metrics.typeface = bold
+        val wide = maxOf(normal, android.text.Layout.getDesiredWidth(text, metrics))
+        val reserved = kotlin.math.ceil(wide + 3 * density).toInt() +
+            label.compoundPaddingLeft + label.compoundPaddingRight
+        label.gravity = android.view.Gravity.CENTER
+        label.measure(MeasureSpec.makeMeasureSpec(reserved, MeasureSpec.EXACTLY), loose)
         setMeasuredDimension(
             resolveSize(icon.measuredWidth, widthMeasureSpec),
             resolveSize(icon.measuredHeight, heightMeasureSpec),
@@ -150,6 +161,9 @@ class NavTabView @JvmOverloads constructor(
     internal fun resetInk() {
         inkKnown = false
     }
+
+    private val regular = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 500, false)
+    private val bold = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)
 
     private companion object {
         const val PILL_PAD = 16f

@@ -11,7 +11,7 @@
     <string name="no_videos">No videos found on this device.</string>
     <string name="no_shorts_sources">Nothing to play yet. Choose where clips come from in Settings.</string>
 
-    <string name="shorts_sources_title">Play from</string>
+    <string name="shorts_sources_title">Play from folders</string>
     <string name="shorts_play">Shuffle and play</string>
     <string name="shorts_video_count">%1$d videos</string>
 
@@ -70,7 +70,7 @@
     <string name="pro_restore_none">No purchase on this account yet.</string>
     <string name="pro_unavailable">Google Play cannot be reached on this device, so there is nothing to buy here. Everything free is unaffected.</string>
     <string name="nav_style_glass">Frosted glass</string>
-    <string name="nav_style_island">Accent island</string>
+    <string name="nav_style_island">Projector Beam</string>
     <string name="nav_style_liquid">Liquid glass</string>
     <string name="accent_default">Default</string>
     <string name="accent_red">Red</string>
@@ -513,4 +513,33 @@ Picking the folder yourself grants access to it, which gets around that restrict
     <string name="info_audio">Audio</string>
     <string name="info_subtitles">Subtitles</string>
     <string name="info_none">None</string>
+    <string name="folder_all_count">All folders   %1$d</string>
+    <string name="folder_selected_count">Selected   %1$d</string>
+    <string name="folder_search">Search folders</string>
+    <string name="folder_select_hint">Choose a folder to start</string>
+    <string name="folder_no_matches">No matching folders</string>
+    <string name="shorts_trash_title">Use Trash</string>
+    <string name="shorts_trash_summary">Keep deleted Shorts and Library videos in Seamless for 7 days. Turn off to delete permanently.</string>
+    <string name="shorts_remove_failed">Could not remove this video</string>
+    <string name="shorts_delete_prompt">Permanently delete “%1$s”? This cannot be undone.</string>
+    <string name="shorts_shuffle_action">Shuffle &amp; play</string>
+    <plurals name="folders_chosen">
+        <item quantity="one">%1$d folder selected</item>
+        <item quantity="other">%1$d folders selected</item>
+    </plurals>
+    <plurals name="clip_total">
+        <item quantity="one">%,d video</item>
+        <item quantity="other">%,d videos</item>
+    </plurals>
+    <string name="apply_style">Apply %1$s</string>
+    <string name="view_pro_options">View Pro options</string>
+    <string name="preview_seek">Drag the preview to try seeking.</string>
+    <string name="motion_frost">The selected tab expands into a pill</string>
+    <string name="motion_beam">A spotlight sweeps across the glass</string>
+    <string name="motion_liquid">A glass lens stretches between tabs</string>
+    <string name="preview_tabs">Tap a tab above to try the motion.</string>
+    <string name="preview_play">Play or pause preview</string>
+    <string name="info_video">Video</string>
+    <string name="info_more">Technical details</string>
+    <string name="info_copy">Copy info</string>
 </resources>
